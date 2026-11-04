@@ -36,7 +36,8 @@ from linescope.model import (
     SparkExecution,
     SparkOperator,
 )
-from linescope.render.spark import (
+from linescope.render.statements import _Statement, _Statements
+from linescope.spark.steps import (
     _operator_cost,
     _spark_steps,
     _SparkCost,
@@ -44,7 +45,6 @@ from linescope.render.spark import (
     _SparkStep,
     _StepKind,
 )
-from linescope.render.statements import _Statement, _Statements
 
 
 def _key(prefix: str, identity: str) -> str:
@@ -1894,7 +1894,8 @@ def _ai_button(unit: SourceUnit, line: int, end_line: int | None = None) -> str:
     Returns
     -------
     str
-        Escaped button markup, revealed by row hover or keyboard focus.
+        Escaped button markup, revealed by row hover or keyboard focus
+        after an AI connection is configured.
 
     """
     label = f"{_source_name(unit)}:{line}"
@@ -1905,12 +1906,13 @@ def _ai_button(unit: SourceUnit, line: int, end_line: int | None = None) -> str:
         target += f' data-ai-end-line="{end_line}"'
         kind = "statement"
     return (
-        '<button type="button" class="ai-line-button ai-source-action"'
+        '<button type="button" class="ai-line-button ai-source-action" hidden'
         f"{target}"
         f' data-ai-label="{escape(label, quote=True)}"'
         f' aria-label="Ask AI to improve {escape(label, quote=True)}"'
         f' title="Ask AI to improve this {kind}">{_ai_icon()}</button>'
-        '<button type="button" class="ai-quick-button ai-source-action" data-ai-quick="true"'
+        '<button type="button" class="ai-quick-button ai-source-action" hidden'
+        ' data-ai-quick="true"'
         f"{target}"
         f' data-ai-label="{escape(label, quote=True)}"'
         f' aria-label="Quick AI code for {escape(label, quote=True)}"'
@@ -1918,30 +1920,29 @@ def _ai_button(unit: SourceUnit, line: int, end_line: int | None = None) -> str:
     )
 
 
-def _ai_spark_button(execution: SparkExecution | None = None) -> str:
-    """Offer a review of one Spark action or the complete Spark overview.
+def _ai_spark_button(execution: SparkExecution) -> str:
+    """Offer a review of a captured Spark action.
 
-    Keep the action available even when source correlation is unavailable.
-    The opaque action anchor resolves to the captured execution in context.
+    Once a connection is configured, offer the review even when source
+    correlation is unavailable. The opaque anchor identifies the execution.
 
     Parameters
     ----------
-    execution : [SparkExecution] | None, default=None
-        Captured action to inspect, or None to compare all captured actions.
+    execution : [SparkExecution]
+        Captured action to inspect.
 
     Returns
     -------
     str
-        Accessible icon button with an explicit Spark context target.
+        Accessible icon button hidden until an AI connection is configured.
 
     """
-    label = execution.name if execution else "Spark overview"
-    target = f' data-ai-execution="{_key("spark", execution.id)}"' if execution else ""
+    label = escape(execution.name, quote=True)
     return (
-        '<button type="button" class="ai-spark-button" data-ai-scope="spark"'
-        f'{target} data-ai-label="{escape(label, quote=True)}"'
-        f' aria-label="Ask AI to improve {escape(label, quote=True)}"'
-        f' title="Ask AI to improve {escape(label, quote=True)}">{_ai_icon()}</button>'
+        '<button type="button" class="ai-spark-button" hidden data-ai-scope="spark"'
+        f' data-ai-execution="{_key("spark", execution.id)}" data-ai-label="{label}"'
+        f' aria-label="Ask AI to improve {label}"'
+        f' title="Ask AI to improve {label}">{_ai_icon()}</button>'
     )
 
 
@@ -3091,7 +3092,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
         )
         pages.append(
             '<section id="spark" class="page" hidden><div class="summary-header">'
-            f"<h1>Spark</h1>{_ai_spark_button()}</div>"
+            "<h1>Spark</h1></div>"
             '<p class="intro">Compare captured actions and their largest reported operator costs.'
             "</p>"
             f"{_spark_summary(executions)}"
@@ -3277,7 +3278,13 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
     javascript = files("linescope.render").joinpath("assets/app.js").read_text(encoding="utf-8")
     ai_javascript = "\n".join(
         files("linescope.render").joinpath(f"assets/{name}").read_text(encoding="utf-8")
-        for name in ("ai-context.js", "ai-transport.js", "ai-selection.js", "ai.js")
+        for name in (
+            "ai-context.js",
+            "ai-transport.js",
+            "ai-selection.js",
+            "ai-answer.js",
+            "ai.js",
+        )
     )
     ai_dialogs = files("linescope.render").joinpath("assets/ai.html").read_text(encoding="utf-8")
     ai_dialogs = ai_dialogs.replace("__AI_REVIEW_ICON__", _ai_icon()).replace(
@@ -3306,7 +3313,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
     if mixed:
         mode = "Mixed collection"
 
-    guide = "https://tvdboom.github.io/linescope/user_guide"
+    guide = "https://tvdboom.github.io/linescope/latest/user_guide"
     backend_section = (
         str(result.backend)
         if result.backend in {Backend.TRACE, Backend.SCALENE, Backend.TACHYON}

@@ -1,7 +1,7 @@
 """LineScope.
 
 Author: Mavs
-Description: Assemble bounded optimization prompts from captured source only.
+Description: Assemble bounded optimization prompts from captured profiles.
 
 """
 
@@ -13,7 +13,8 @@ from enum import StrEnum
 import json
 from typing import Any
 
-from linescope.model import ProfileResult, ProfileRun
+from linescope.model import ProfileResult, ProfileRun, SparkExecution
+from linescope.spark.steps import _spark_steps
 
 _MAX_PROMPT = 80_000
 _MAX_PROBLEM = 4_000
@@ -92,6 +93,73 @@ def _runs(run: ProfileRun) -> list[ProfileRun]:
     return [run, *(child for item in run.children for child in _runs(item))]
 
 
+def _spark_context(execution: SparkExecution) -> dict[str, Any]:
+    """Snapshot the evidence behind one Spark action page.
+
+    Use the same data-flow reduction as the report and keep its shared
+    pipeline timings separate from costs reported on individual operators.
+
+    Parameters
+    ----------
+    execution : [SparkExecution]
+        Captured action with its plans, operator tree, and task statistics.
+
+    Returns
+    -------
+    dict[str, Any]
+        JSON-compatible action evidence with unavailable counters left null.
+
+    """
+    steps, pipelines = _spark_steps(execution.operators)
+    return {
+        "id": execution.id,
+        "location": asdict(execution.location) if execution.location else None,
+        "stats": asdict(execution.stats),
+        "status": str(execution.status),
+        "name": execution.name,
+        "executed_plan": execution.executed_plan,
+        "initial_plan": execution.initial_plan,
+        "optimized_plan": execution.optimized_plan,
+        "parsed_plan": execution.parsed_plan,
+        "analyzed_plan": execution.analyzed_plan,
+        "steps": [
+            {
+                "number": step.number,
+                "operation": str(step.kind),
+                "operator_id": step.operator.id,
+                "inputs": step.inputs,
+                "cost": asdict(step.cost),
+                "rows": step.rows,
+                "rows_from_input": step.rows_from_input,
+            }
+            for step in steps
+        ],
+        "shared_pipelines": [
+            {
+                "operator_id": pipeline.operator.id,
+                "steps": pipeline.steps,
+                "cost": asdict(pipeline.cost),
+            }
+            for pipeline in pipelines
+        ],
+        "operators": [asdict(operator) for operator in execution.operators],
+        "stages": deepcopy(execution.stages),
+        "jobs": list(execution.jobs),
+        "plan_context": {
+            key: deepcopy(execution.metadata[key])
+            for key in (
+                "plan_origin",
+                "aqe_final_plan",
+                "initial_plan_origin",
+                "query_wall_time_ns",
+                "executor_time_scope",
+                "job_attribution",
+            )
+            if key in execution.metadata
+        },
+    }
+
+
 def build_context(result: ProfileResult) -> dict[str, Any]:
     """Snapshot the source and measurements needed for optimization prompts.
 
@@ -133,29 +201,7 @@ def build_context(result: ProfileResult) -> dict[str, Any]:
                 "source_id": run.source.id if run.source else None,
                 "lines": [asdict(line) for line in run.lines],
                 "functions": [asdict(function) for function in run.functions],
-                "spark_executions": [
-                    {
-                        "id": execution.id,
-                        "location": asdict(execution.location) if execution.location else None,
-                        "stats": asdict(execution.stats),
-                        "status": str(execution.status),
-                        "executed_plan": execution.executed_plan,
-                        "name": execution.name,
-                        "initial_plan": execution.initial_plan,
-                        "optimized_plan": execution.optimized_plan,
-                        "parsed_plan": execution.parsed_plan,
-                        "analyzed_plan": execution.analyzed_plan,
-                        "operators": [asdict(operator) for operator in execution.operators],
-                        "stages": deepcopy(execution.stages),
-                        "jobs": list(execution.jobs),
-                        "plan_context": {
-                            key: deepcopy(execution.metadata[key])
-                            for key in ("plan_origin", "aqe_final_plan")
-                            if key in execution.metadata
-                        },
-                    }
-                    for execution in run.spark_executions
-                ],
+                "spark_executions": [_spark_context(action) for action in run.spark_executions],
             }
             for run in runs
         ],
@@ -483,7 +529,14 @@ def _bounded(value: Any, budget: int) -> tuple[Any, bool]:
     if len(json.dumps(value, ensure_ascii=False, allow_nan=False)) <= budget:
         return value, False
     if isinstance(value, str):
-        return _clip(value, max(14, (budget - 2) // 6)), True
+        low, high = 14, min(budget, len(value))
+        while low < high:
+            limit = (low + high + 1) // 2
+            if len(json.dumps(_clip(value, limit), ensure_ascii=False)) <= budget:
+                low = limit
+            else:
+                high = limit - 1
+        return _clip(value, low), True
     if isinstance(value, dict | list):
         result: Any = {} if isinstance(value, dict) else []
         entries = list(value.items()) if isinstance(value, dict) else list(enumerate(value))
@@ -506,6 +559,42 @@ def _bounded(value: Any, budget: int) -> tuple[Any, bool]:
             used += overhead + len(json.dumps(bounded, ensure_ascii=False))
         return result, True
     return None, True
+
+
+def _bound_action(action: dict[str, Any], budget: int) -> dict[str, Any]:
+    """Retain the executed plan first when Spark evidence exceeds its budget.
+
+    Give the executed plan at least two thirds of the available space if
+    needed, while retaining room for other plans, stages, and operator costs.
+
+    Parameters
+    ----------
+    action : dict[str, Any]
+        Oversized Spark action and the identity of its owning run.
+
+    budget : int
+        Available serialized characters for this action.
+
+    Returns
+    -------
+    dict[str, Any]
+        Bounded Spark evidence with its omission flag set.
+
+    """
+    plan = action.get("executed_plan")
+    if plan:
+        evidence = {key: value for key, value in action.items() if key != "executed_plan"}
+        overhead = len('"executed_plan": , ')
+        evidence_size = len(json.dumps(evidence, ensure_ascii=False))
+        allowance = max(budget * 2 // 3, budget - evidence_size) - overhead
+        retained_plan, _ = _bounded(plan, allowance)
+        remaining = budget - len(json.dumps(retained_plan, ensure_ascii=False)) - overhead
+        retained, _ = _bounded(evidence, remaining)
+        retained = {"executed_plan": retained_plan, **retained}
+    else:
+        retained, _ = _bounded(action, budget)
+    retained["context_omitted"] = True
+    return retained
 
 
 def build_prompt(
@@ -635,6 +724,7 @@ def build_prompt(
         "Prefer an available executed Spark plan over assumptions about the initial plan.\n"
         "Compare initial and final AQE plans when available. Operator metrics retain Spark's "
         "native names and units: timing is milliseconds and nsTiming is nanoseconds. "
+        "The Spark steps are in data-flow order, not time order. "
         "Fused pipeline timings cover multiple operators and must not be added to child costs. "
         "Rows and stage counters describe captured results; "
         "actual result datasets are not captured.\n"
@@ -689,6 +779,23 @@ def build_prompt(
     ]
     if scope == _Scope.SPARK and not actions:
         raise ValueError("Select a Spark action captured in this report.")
+    focused_ids = set()
+    if scope == _Scope.LINE and line is not None:
+        focus = set(selected_lines) if selected_lines else range(line, (end_line or line) + 1)
+        focused_ids = {
+            identity
+            for run in context["runs"]
+            for record in run["lines"]
+            if record["location"]["source_id"] == source_id and record["location"]["line"] in focus
+            for identity in record["spark_executions"]
+        }
+        focused_ids.update(
+            execution["id"]
+            for _, execution in actions
+            if (location := execution["location"])
+            and location["source_id"] == source_id
+            and location["line"] in focus
+        )
     selected = []
     anchors = {}
     if source_id is not None and line is not None and scope == _Scope.LINE:
@@ -733,10 +840,18 @@ def build_prompt(
         data["selection"] = selection
     used = len(instructions) + len(json.dumps(data, ensure_ascii=False))
     included = {source_id} if scope == _Scope.LINE else set()
+    reserve = max(
+        32_000,
+        sum(
+            len(json.dumps(execution, ensure_ascii=False)) + 1_200
+            for _, execution in actions
+            if execution["id"] in focused_ids
+        ),
+    )
     for identity, (anchor, reason) in anchors.items():
         source = _source_context(context, identity, anchor, reason, 8_000)
         size = len(json.dumps(source, ensure_ascii=False)) + 2
-        if len(included) >= _MAX_SOURCES or used + size > _MAX_PROMPT - 32_000:
+        if len(included) >= _MAX_SOURCES or used + size > _MAX_PROMPT - reserve:
             data["related_sources_omitted"] = True
             continue
         data["sources"].append(source)
@@ -744,34 +859,16 @@ def build_prompt(
         used += size
 
     if scope == _Scope.LINE:
-        linked = {
-            identity
-            for run in context["runs"]
-            for record in run["lines"]
-            if record["location"]["source_id"] == source_id
-            and line <= record["location"]["line"] <= (end_line or line)
-            for identity in record["spark_executions"]
-        }
         actions = [
             (run, execution)
             for run, execution in actions
-            if execution["id"] in linked
+            if execution["id"] in focused_ids
             or (execution["location"] and execution["location"]["source_id"] in included)
         ]
-        actions.sort(
-            key=lambda item: (
-                not (
-                    item[1]["location"]
-                    and item[1]["location"]["source_id"] == source_id
-                    and line <= item[1]["location"]["line"] <= (end_line or line)
-                )
-            )
-        )
-    for index, (run, execution) in enumerate(actions):
-        remaining = _MAX_PROMPT - used - 100
-        if remaining < 1_000:
-            data["spark_executions_omitted"] = True
-            break
+        actions.sort(key=lambda item: item[1]["id"] not in focused_ids)
+
+    records = []
+    for run, execution in actions:
         location = execution["location"]
         action = {
             "run_id": _clip(run["id"], 500),
@@ -783,10 +880,22 @@ def build_prompt(
             **{key: value for key, value in execution.items() if key != "location"},
             "context_omitted": False,
         }
-        budget = min(remaining, max(2_000, remaining // (len(actions) - index)))
-        bounded, omitted = _bounded(action, budget)
-        bounded["context_omitted"] = omitted
-        data["spark_executions"].append(bounded)
-        used += len(json.dumps(bounded, ensure_ascii=False)) + 2
+        records.append((action, len(json.dumps(action, ensure_ascii=False)) + 2))
+
+    priority_count = sum(action["id"] in focused_ids for action, _ in records)
+    for group in (records[:priority_count], records[priority_count:]):
+        group_size = sum(size for _, size in group)
+        for index, (action, size) in enumerate(group):
+            remaining = _MAX_PROMPT - used - 100
+            if remaining < 1_000:
+                data["spark_executions_omitted"] = True
+                break
+            group_size -= size
+            share = remaining // (len(group) - index)
+            # Spare space from smaller actions can keep this action intact.
+            budget = min(remaining, max(2_000, share, remaining - group_size))
+            retained = action if size <= budget else _bound_action(action, budget - 2)
+            data["spark_executions"].append(retained)
+            used += len(json.dumps(retained, ensure_ascii=False)) + 2
 
     return instructions + json.dumps(data, ensure_ascii=False, allow_nan=False)

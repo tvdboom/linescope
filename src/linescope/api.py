@@ -713,7 +713,7 @@ class Session:
             # Set the base before the report's CSP rejects subsequent base changes.
             inline_html = html.replace("<head>", '<head><base href="about:srcdoc">', 1)
 
-            # An iframe isolates report CSS and scripts from the notebook itself.
+            # Isolate the report while letting its documentation open in a new tab.
             display(
                 IFrame(
                     src="about:blank",
@@ -723,7 +723,10 @@ class Session:
                         'title="LineScope report"',
                         f'srcdoc="{escape(inline_html, quote=True)}"',
                         'style="width:100%;height:760px;border:0"',
-                        'sandbox="allow-scripts allow-same-origin"',
+                        (
+                            'sandbox="allow-scripts allow-same-origin allow-popups '
+                            'allow-popups-to-escape-sandbox"'
+                        ),
                     ],
                 )
             )

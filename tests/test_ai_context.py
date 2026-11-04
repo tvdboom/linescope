@@ -462,20 +462,32 @@ def test_spark_context_keeps_complete_plans_operators_stages_and_provenance():
         analyzed_plan="Analyzed logical plan",
         operators=[
             SparkOperator(
-                "join",
-                "BroadcastHashJoin",
-                metrics={"time": {"name": "time to build", "type": "timing", "value": 42}},
-                children=[SparkOperator("scan", "Scan", metrics={"rows": 200})],
+                "pipeline",
+                "WholeStageCodegen (1)",
+                metrics={"time": {"name": "duration", "type": "timing", "value": 50}},
+                children=[
+                    SparkOperator(
+                        "join",
+                        "BroadcastHashJoin",
+                        metrics={"time": {"name": "time to build", "type": "timing", "value": 42}},
+                        children=[SparkOperator("scan", "Scan", metrics={"rows": 200})],
+                    )
+                ],
             )
         ],
         stages=[{"id": 3, "tasks": 4, "duration_p95_ns": 1200}],
         jobs=[7],
-        metadata={"plan_origin": "query listener", "aqe_final_plan": True, "token": "private"},
+        metadata={
+            "plan_origin": "query listener",
+            "aqe_final_plan": True,
+            "query_wall_time_ns": 95_000,
+            "token": "private",
+        },
     )
     profile.root_run.spark_executions = [execution]
     context = build_context(profile)
     execution.stages[0]["tasks"] = 999
-    execution.operators[0].metrics["time"]["value"] = 999
+    execution.operators[0].children[0].metrics["time"]["value"] = 999
     execution.jobs.append(8)
     action = _data(build_prompt(context, "main", 2))["spark_executions"][0]
 
@@ -484,14 +496,66 @@ def test_spark_context_keeps_complete_plans_operators_stages_and_provenance():
     assert action["optimized_plan"] == execution.optimized_plan
     assert action["parsed_plan"] == execution.parsed_plan
     assert action["analyzed_plan"] == execution.analyzed_plan
-    assert action["operators"][0]["metrics"]["time"]["value"] == 42
-    assert action["operators"][0]["children"][0]["metrics"]["rows"] == 200
+    join = action["operators"][0]["children"][0]
+    assert join["metrics"]["time"]["value"] == 42
+    assert join["children"][0]["metrics"]["rows"] == 200
+    scan_step, join_step = action["steps"]
+    assert scan_step["operator_id"] == "scan"
+    assert join_step["inputs"] == [scan_step["number"]]
+    assert join_step["cost"]["time_ns"] == 42_000_000
+    (pipeline,) = action["shared_pipelines"]
+    assert pipeline["operator_id"] == "pipeline"
+    assert pipeline["steps"] == [scan_step["number"], join_step["number"]]
+    assert pipeline["cost"]["time_ns"] == 50_000_000
     assert action["stages"][0]["tasks"] == 4
     assert action["jobs"] == [7]
     assert action["stats"]["peak_memory_bytes"] is None
-    assert action["plan_context"] == {"plan_origin": "query listener", "aqe_final_plan": True}
+    assert action["plan_context"] == {
+        "plan_origin": "query listener",
+        "aqe_final_plan": True,
+        "query_wall_time_ns": 95_000,
+    }
     assert not action["context_omitted"]
     assert "private" not in json.dumps(context)
+
+
+@pytest.mark.parametrize("response_mode", ["detailed", "quick"])
+def test_selected_spark_action_keeps_complete_evidence_before_nearby_actions(response_mode):
+    """Keep the selected action intact when several actions share a file.
+
+    The link from the selected line can identify an action even when its
+    trigger location is unavailable.
+
+    Parameters
+    ----------
+    response_mode : str
+        Detailed review or quick replacement from the selected line.
+
+    """
+    profile = _profile()
+    profile.root_run.lines[0].spark_executions = ["selected"]
+    executed_plan = 'Final AQE plan with escaped quotes " and newlines\n' * 600
+    profile.root_run.spark_executions = [
+        SparkExecution(
+            f"other-{index}",
+            location=SourceLocation("main", 1),
+            executed_plan="Nearby physical plan\n" * 1_200,
+        )
+        for index in range(4)
+    ]
+    profile.root_run.spark_executions.append(
+        SparkExecution("selected", executed_plan=executed_plan, stages=[{"id": 1, "tasks": 4}])
+    )
+
+    prompt = build_prompt(build_context(profile), "main", 2, response_mode=response_mode)
+    selected, *nearby = _data(prompt)["spark_executions"]
+
+    assert selected["id"] == "selected"
+    assert selected["executed_plan"] == executed_plan
+    assert selected["stages"] == [{"id": 1, "tasks": 4}]
+    assert not selected["context_omitted"]
+    assert any(action["context_omitted"] for action in nearby)
+    assert len(prompt) <= 80_000
 
 
 def test_spark_overview_includes_child_actions_and_actions_without_source():

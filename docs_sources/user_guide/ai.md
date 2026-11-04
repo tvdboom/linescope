@@ -1,15 +1,22 @@
 # AI suggestions
 
+To connect a model, open AI settings from the report header, choose a provider,
+and save your settings. A model is selected automatically; use the dropdown to
+change it. The dropdown and refresh button are disabled while models load.
+Once connected, AI buttons appear beside source lines and individual Spark
+actions.
+
 Use the lightning button beside a source line for a quick performance
 suggestion. It sends the same captured source, related definitions, profiling
 measurements, and workload constraints as the detailed review through your
-saved connection. Configure a provider once if none is saved.
+saved connection.
 
 The response contains a small code change and at most four short explanation
 lines. A change may include nearby lines or required imports when a single
 line is insufficient. If no safe performance improvement is supported, or the
 suggestion repeats the current code, the popup shows **No performance gain to
-update.** Suggestions are not applied to your source.
+update.** Use the copy icon to copy the replacement with its original
+indentation. Suggestions are not applied to your source.
 
 Click a source row or line number to select it. Drag across rows to select a
 block, Shift-click to extend a range, or Ctrl-click (Cmd-click on macOS) to
@@ -22,20 +29,18 @@ The close icon or Escape clears the selection. Disjoint selections retain
 their exact line numbers. A selection stays within one source snapshot;
 notebook cells and revisions remain separate.
 
-Select the AI icon beside a source line or on a Spark view. Choose a provider
-in settings and save. A model is selected automatically; the dropdown lets you
-change it. While models load, the dropdown and refresh button are disabled,
-and the refresh arrows rotate in place.
-
-Describe your workload and constraints, then select **Generate suggestion**.
+For a detailed review, select the sparkles button, describe your workload and
+constraints, then select **Generate suggestion**.
 The segmented goal control defaults to **Performance**; choose **Memory** or
 **Both** to change the priority.
 Context updates automatically as you change the goal, constraints, or included
 files. While updating, the **Context sent** control shows a spinner and
 **Updating context…** in place. The old preview is cleared and cannot be opened
-until the new context is ready. Expand **Context sent** to review or edit it
-before generating. Suggestions appear in the report and are not applied to
-your code.
+until the new context is ready. Hover over or focus the info button beside
+**Include relevant captured project files** to see which files are included.
+Expand **Context sent** to review or edit the instructions and formatted JSON
+before generating. The detailed suggestion shows each code block with its own
+copy icon. A checkmark confirms the code was copied.
 
 ## Use your Codex subscription
 
@@ -49,6 +54,19 @@ This reruns the workload and replaces `.cache/linescope-demo.html` with the
 current report interface. Keep the terminal running while using suggestions.
 The `--serve` option below opens an existing HTML snapshot; it does not
 regenerate its interface after source changes.
+
+The Just demos also accept `--ai-agent codex`.
+
+```console
+just demo --ai-agent codex
+just demo-spark --ai-agent codex
+just demo-notebook --ai-agent codex
+just demo-spark-notebook --ai-agent codex
+just demo-gpu --ai-agent codex
+```
+
+With this flag, the notebook demos save the executed notebook under
+`reports/` and open the saved LineScope report in the local viewer.
 
 Install the [Codex CLI][codex-cli], then run on the computer serving the report:
 
@@ -112,13 +130,16 @@ use a native executable or Python wrapper. Stop the viewer with `Ctrl+C`.
 
 ## Spark context
 
-Suggestions include captured plans, operator metrics and units, action counters,
-stages, and job IDs. A line includes its correlated actions; an action page
-reviews that action; the Spark overview compares all actions.
+Suggestions include the captured executed, initial, and logical plans, the
+physical operator tree and metrics, the action page's data-flow steps and
+shared pipeline costs, action counters, stage and task summaries, and job IDs.
+A line review prioritizes its correlated actions. A review launched from a
+Spark action row or page focuses on that action.
 
 The prompt prefers the final AQE plan and separates driver time from task work.
-Large contexts mark omissions. No extra Spark actions run and no result datasets
-are collected.
+If the prompt reaches its size limit, it gives the executed plan priority and
+marks omissions in **Context sent**. No extra Spark actions run and no result
+datasets are collected.
 
 ## Context and privacy
 

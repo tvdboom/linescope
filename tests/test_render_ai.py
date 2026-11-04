@@ -214,6 +214,11 @@ def test_suggestion_context_is_collapsed_with_an_editable_preview_inside():
     """
     document = ReportDOM(render_html(_profile())).root
     dialog = document.find_all("dialog", id="ai-suggestion")[0]
+    files_toggle = dialog.find_all("button", id="ai-files-toggle")[0]
+    assert files_toggle.attributes["aria-expanded"] == "false"
+    files_preview = dialog.find_all(id=files_toggle.attributes["aria-controls"])[0]
+    assert "hidden" in files_preview.attributes
+    assert not files_preview.find_all("li")
     details = dialog.find_all("details", id="ai-preview-details")[0]
     assert "open" not in details.attributes
     assert details.attributes["aria-busy"] == "false"
@@ -266,11 +271,12 @@ def test_optimization_goal_uses_exclusive_segments_with_performance_selected():
     ]
 
 
-def test_quick_actions_share_exact_targets_without_options_or_copyable_text():
+def test_quick_actions_share_exact_targets_without_options_or_inline_text():
     """Offer immediate code beside each detailed source action.
 
     Quick actions use the same opaque snapshot identities. Their result
-    dialog contains no goal, constraints, or context confirmation controls.
+    dialog contains no goal or context controls, and the copy action is only
+    available when replacement code is shown.
 
     """
     document = ReportDOM(render_html(_profile())).root
@@ -278,6 +284,8 @@ def test_quick_actions_share_exact_targets_without_options_or_copyable_text():
     quick = document.find_all("button", css="ai-quick-button")
     assert len(quick) == len(detailed)
     for review, immediate in zip(detailed, quick, strict=True):
+        assert "hidden" in review.attributes
+        assert "hidden" in immediate.attributes
         assert immediate.text() == ""
         assert immediate.attributes["data-ai-quick"] == "true"
         for attribute in ("data-ai-source", "data-ai-line", "data-ai-label"):
@@ -288,7 +296,15 @@ def test_quick_actions_share_exact_targets_without_options_or_copyable_text():
     assert not dialog.find_all("select")
     assert not dialog.find_all("textarea")
     assert not dialog.find_all("details")
-    assert "hidden" in dialog.find_all("pre", id="ai-quick-answer")[0].attributes
+    title = dialog.find_all("h2", id=dialog.attributes["aria-labelledby"])[0]
+    assert title.text() == "Quick AI Suggestion"
+    code_box = dialog.find_all("section", id="ai-quick-code-box")[0]
+    assert "hidden" in code_box.attributes
+    assert code_box.find_all("pre", id="ai-quick-answer")[0].find_all("code")
+    copy = code_box.find_all("button", id="ai-quick-copy")[0]
+    assert copy.text().strip() == ""
+    assert copy.attributes["aria-label"] == "Copy code"
+    assert copy.find_all("svg")[0].attributes["aria-hidden"] == "true"
     explanation = dialog.find_all("p", id="ai-quick-explanation")[0]
     assert "hidden" in explanation.attributes
     assert explanation.attributes["tabindex"] == "0"
@@ -329,6 +345,7 @@ def test_header_and_source_actions_share_an_accessible_icon_without_text():
     """
     document = ReportDOM(render_html(_profile())).root
     header = document.find_all("button", id="ai-settings-toggle")[0]
+    assert "hidden" not in header.attributes
     assert header.attributes["aria-haspopup"] == "dialog"
     assert "aria-pressed" not in header.attributes
     assert header.attributes["title"]
@@ -386,10 +403,10 @@ def test_ai_targets_keep_absolute_paths_out_of_visible_markup():
 
 
 def test_spark_actions_have_ai_targets_even_without_source_correlation():
-    """Offer overview, summary-row, and action-page Spark suggestions.
+    """Render hidden Spark suggestions only for individual actions.
 
     Use opaque action targets and escape hostile labels without requiring
-    a captured source line for a Spark review.
+    a captured source line. The Spark overview heading has no AI action.
 
     """
     profile = _profile()
@@ -397,16 +414,19 @@ def test_spark_actions_have_ai_targets_even_without_source_correlation():
     document = ReportDOM(render_html(profile)).root
     context = json.loads(document.find_all("script", id="linescope-ai-context")[0].text())
     buttons = document.find_all("button", css="ai-spark-button")
-    assert len(buttons) == 3
-    overview = next(button for button in buttons if "data-ai-execution" not in button.attributes)
-    assert overview.attributes["data-ai-label"] == "Spark overview"
+    assert len(buttons) == 2
+    overview = document.find_all("section", id="spark")[0]
+    heading = overview.find_all("div", css="summary-header")[0]
+    assert not heading.find_all("button")
+    assert not heading.find_all("svg")
+    assert len(overview.find_all("button", css="ai-spark-button")) == 1
     for button in buttons:
+        assert "hidden" in button.attributes
         assert button.attributes["data-ai-scope"] == "spark"
         assert button.find_all("svg", css="ai-icon")
         assert button.attributes["type"] == "button"
-        if "data-ai-execution" in button.attributes:
-            assert context["spark_anchors"][button.attributes["data-ai-execution"]] == 'action"<'
-            assert button.attributes["data-ai-label"] == '<join & "scan">'
+        assert context["spark_anchors"][button.attributes["data-ai-execution"]] == 'action"<'
+        assert button.attributes["data-ai-label"] == '<join & "scan">'
     assert document.find_all("button", id="theme-toggle")[0].attributes["class"] == "icon-button"
     assert (
         document.find_all("button", id="ai-settings-toggle")[0].attributes["class"]
@@ -428,7 +448,11 @@ def test_settings_offer_model_choices_and_link_to_the_setup_guide():
     assert "codex login" not in document.text()
     assert "--ai-agent codex" not in document.text()
     guide = document.find_all("a", css="ai-help-link")[0]
-    assert guide.attributes["href"].endswith("/user_guide/ai/")
+    assert guide.attributes["href"] == (
+        "https://github.com/tvdboom/linescope/blob/master/docs_sources/user_guide/ai.md"
+    )
+    assert guide.attributes["target"] == "_blank"
+    assert set(guide.attributes["rel"].split()) == {"noopener", "noreferrer"}
     assert guide.attributes["aria-label"] == "Open AI setup guide"
     assert guide.text() == ""
     assert guide.find_all("svg")

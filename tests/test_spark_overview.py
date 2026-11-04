@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from linescope.model import SparkOperator
-from linescope.render.spark import _output_rows, _spark_steps, _StepKind
+from linescope.spark.steps import _output_rows, _spark_steps, _StepKind
 
 
 def test_main_steps_follow_dependencies_and_keep_join_inputs_separate():

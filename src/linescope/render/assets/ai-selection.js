@@ -5,6 +5,7 @@
   let anchor = null;
   let drag = null;
   let suppressClick = false;
+  let enabled = false;
 
   const action = row => row?.querySelector('.ai-line-button');
   const sameSource = (first, last) => first?.closest('tbody') === last?.closest('tbody')
@@ -78,12 +79,8 @@
     renderSelection();
   }
 
-  document.querySelectorAll('.source-row .line-number a').forEach(link => {
-    link.title = 'Select line · Shift: range · Ctrl/Cmd: toggle · Drag: select lines';
-    link.setAttribute('role', 'button');
-    link.setAttribute('aria-pressed', 'false');
-  });
   document.addEventListener('pointerdown', event => {
+    if (!enabled) return;
     suppressClick = false;
     if (event.button !== 0 || event.altKey || document.querySelector('.ai-dialog[open]')) return;
     const row = event.target.closest('.source-row');
@@ -140,6 +137,7 @@
     renderSelection();
   }
   document.addEventListener('click', event => {
+    if (!enabled) return;
     const suppress = suppressClick;
     suppressClick = false;
     if (suppress && event.detail > 0) {
@@ -155,6 +153,7 @@
   }, true);
   document.getElementById('ai-selection-clear').addEventListener('click', clearSelection);
   document.addEventListener('keydown', event => {
+    if (!enabled) return;
     const link = event.target.closest('.source-row .line-number a');
     if (event.key === ' ' && link) selectWithKeyboard(link.closest('.source-row'), event);
     if (event.key === 'Escape' && !document.querySelector('.ai-dialog[open]')) {
@@ -166,4 +165,25 @@
     finishDrag();
     clearSelection();
   });
+
+  window.LineScopeAI = window.LineScopeAI || {};
+  window.LineScopeAI.setSelectionEnabled = ready => {
+    if (enabled === ready) return;
+    enabled = ready;
+    if (!enabled) {
+      finishDrag();
+      clearSelection();
+    }
+    document.querySelectorAll('.source-row .line-number a').forEach(link => {
+      if (enabled) {
+        link.title = 'Select line · Shift: range · Ctrl/Cmd: toggle · Drag: select lines';
+        link.setAttribute('role', 'button');
+        link.setAttribute('aria-pressed', 'false');
+      } else {
+        link.removeAttribute('title');
+        link.removeAttribute('role');
+        link.removeAttribute('aria-pressed');
+      }
+    });
+  };
 })();

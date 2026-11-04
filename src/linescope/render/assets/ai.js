@@ -6,13 +6,23 @@
     ? document.querySelector('meta[name="linescope-ai-token"]')?.content : null;
   const settingsDialog = byId('ai-settings');
   const suggestionDialog = byId('ai-suggestion');
+  const suggestionLoading = byId('ai-suggestion-loading');
   const quickDialog = byId('ai-quick');
+  const quickLoading = byId('ai-quick-loading');
   const quickStatus = byId('ai-quick-status');
+  const quickCodeBox = byId('ai-quick-code-box');
+  const quickCopyButton = byId('ai-quick-copy');
+  const codeToolbarTemplate = quickCodeBox.querySelector('.ai-code-toolbar').cloneNode(true);
+  codeToolbarTemplate.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
   const settingsToggle = byId('ai-settings-toggle');
+  const contextualActions = document.querySelectorAll('.ai-source-action, .ai-spark-button');
   const status = byId('ai-suggestion-status');
   const prompt = byId('ai-prompt');
   const preview = byId('ai-preview-details');
   const previewSummary = preview.querySelector('summary');
+  const filesInfo = byId('ai-files-info');
+  const filesToggle = byId('ai-files-toggle');
+  const filesPreview = byId('ai-files-preview');
   const endpointCredentialMessage = 'The endpoint changed, so its credential was cleared. Enter the credential for this address again.';
   const fallbackConnections = Array.from(byId('ai-provider').options)
     .filter(option => option.value)
@@ -41,14 +51,16 @@
   };
   let draftKey = '';
   let draftEndpoint = '';
-  let pendingLine = false;
   let activation = null;
   let target = null;
   let controller = null;
   let generation = 0;
   let quickGeneration = 0;
+  let quickCopyText = '';
   let promptCurrent = false;
   let promptError = '';
+  let originalPrompt = '';
+  let formattedPrompt = '';
   let promptTimer = null;
   let requestKind = '';
   let modelController = null;
@@ -77,6 +89,8 @@
     settingsToggle.setAttribute('aria-label', label);
     settingsToggle.setAttribute('title', label);
     settingsToggle.setAttribute('aria-haspopup', 'dialog');
+    contextualActions.forEach(button => { button.hidden = !ready; });
+    window.LineScopeAI.setSelectionEnabled(ready);
   }
   updateConfigurationState();
 
@@ -218,13 +232,13 @@
     return '';
   }
 
-  function openSettings(message = '') {
+  function openSettings() {
     draftKey = settings.api_key;
     draftEndpoint = settings.endpoint;
     byId('ai-provider').value = settings.provider;
     byId('ai-endpoint').value = settings.endpoint;
     byId('ai-key').value = '';
-    byId('ai-settings-status').textContent = message;
+    byId('ai-settings-status').textContent = '';
     updateProvider();
     resetModels(settings.model);
     settingsDialog.showModal();
@@ -243,6 +257,7 @@
 
   function updateControls() {
     const busy = Boolean(controller);
+    const generating = busy && requestKind === 'suggestion' && !target?.quick;
     const preparing = promptTimer !== null || (requestKind === 'prompt' && !target?.quick && busy);
     const previewAvailable = promptCurrent && !preparing;
     preview.setAttribute('aria-busy', String(preparing));
@@ -255,10 +270,9 @@
     previewSummary.setAttribute('aria-label', byId('ai-preview-label').textContent);
     if (!previewAvailable) preview.open = false;
     byId('ai-generate').disabled = busy || promptTimer !== null || (promptCurrent && !prompt.value.trim());
-    byId('ai-cancel').hidden = requestKind !== 'suggestion';
+    suggestionLoading.hidden = !generating;
+    byId('ai-cancel').hidden = !generating;
     prompt.readOnly = !promptCurrent;
-    suggestionDialog.setAttribute('aria-busy', String(busy || preparing));
-    quickDialog.setAttribute('aria-busy', String(busy));
   }
 
   function cancelRequest(message = '') {
@@ -281,8 +295,6 @@
     requestKind = kind;
     updateControls();
     const requestStatus = target?.quick ? quickStatus : status;
-    requestStatus.textContent = target?.quick ? 'Generating…'
-      : kind === 'prompt' ? '' : 'Requesting a suggestion…';
     const timeout = setTimeout(() => active.abort(), kind === 'prompt' ? 30000 : 180000);
     try {
       let data;
@@ -350,21 +362,90 @@
     };
   }
 
+  function readPromptContext(text) {
+    const start = text.search(/^[ \t]*\{/m);
+    if (start < 0) return null;
+    const json = text.slice(start);
+    try {
+      const data = JSON.parse(json);
+      return Array.isArray(data.sources) ? { prefix: text.slice(0, start), json, sources: data.sources } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Work on JSON tokens so large counters and escaped source text stay exact.
+  function contextTokens(json) {
+    return json.match(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:]+/g);
+  }
+
+  function formatContextJson(json) {
+    let depth = 0;
+    return contextTokens(json).map((token, index, tokens) => {
+      const previous = tokens[index - 1];
+      const opening = token === '{' || token === '[';
+      const closing = token === '}' || token === ']';
+      const afterOpening = previous === '{' || previous === '[';
+      if (closing) depth -= 1;
+      const newline = previous === ',' || (afterOpening && !closing) || (closing && !afterOpening);
+      const line = (newline ? '\n' + '  '.repeat(depth) : previous === ':' ? ' ' : '') + token;
+      if (opening) depth += 1;
+      return line;
+    }).join('');
+  }
+
+  function updateContextFiles(context = readPromptContext(prompt.value)) {
+    const list = byId('ai-files-list');
+    const paths = new Set((context?.sources ?? []).map(source => source?.path)
+      .filter(path => typeof path === 'string' && path));
+    list.replaceChildren(...Array.from(paths, path => {
+      const item = document.createElement('li');
+      item.textContent = path;
+      return item;
+    }));
+    list.hidden = !paths.size;
+    byId('ai-files-message').textContent = paths.size ? ''
+      : !promptCurrent ? (promptError ? 'Context is unavailable.' : 'Updating context…')
+      : !context ? 'The file list is unavailable for this context.'
+      : 'No captured project files are included.';
+  }
+
+  function showContextFiles(show) {
+    filesPreview.hidden = !show;
+    filesToggle.setAttribute('aria-expanded', String(show));
+  }
+
+  function promptToSend() {
+    if (prompt.value === formattedPrompt) return originalPrompt;
+    const context = readPromptContext(prompt.value);
+    // Keep pretty printing from using up the provider's request budget.
+    return context ? context.prefix + contextTokens(context.json).join('') : prompt.value;
+  }
+
   async function refreshPrompt() {
     if (!target) return;
     promptCurrent = false;
     promptError = '';
     prompt.value = '';
+    updateContextFiles(null);
     byId('ai-answer-section').hidden = true;
     const response = await request('/api/prompt', promptOptions(), 'prompt');
-    if (!response) return;
+    if (!response) {
+      if (promptError) updateContextFiles(null);
+      return;
+    }
     if (typeof response.prompt !== 'string' || !response.prompt.trim()) {
       promptError = 'No usable context was returned by the viewer.';
+      updateContextFiles(null);
       updateControls();
       return;
     }
-    prompt.value = response.prompt;
+    const context = readPromptContext(response.prompt);
+    originalPrompt = response.prompt;
+    prompt.value = context ? context.prefix + formatContextJson(context.json) : originalPrompt;
+    formattedPrompt = prompt.value;
     promptCurrent = true;
+    updateContextFiles(context);
     status.textContent = '';
     updateControls();
   }
@@ -374,6 +455,7 @@
     promptCurrent = false;
     promptError = '';
     prompt.value = '';
+    updateContextFiles(null);
     byId('ai-answer-section').hidden = true;
     // Coalesce typing and discard earlier requests before rebuilding context.
     promptTimer = setTimeout(() => {
@@ -387,34 +469,36 @@
     if (!target) return;
     const revision = ++quickGeneration;
     cancelRequest();
-    const answer = byId('ai-quick-answer');
+    byId('ai-quick-target').textContent = target.label;
+    const code = byId('ai-quick-code');
     const explanation = byId('ai-quick-explanation');
-    answer.textContent = '';
-    answer.hidden = true;
+    code.textContent = '';
+    quickCodeBox.hidden = true;
+    quickCopyText = '';
+    setCopyFeedback(quickCopyButton, false);
     explanation.textContent = '';
     explanation.hidden = true;
     byId('ai-quick-retry').hidden = true;
     if (!quickDialog.open) quickDialog.showModal();
+    quickLoading.hidden = false;
     const context = await request('/api/prompt', {
       ...promptOptions(), response_mode: 'quick', goal: 'time',
     }, 'prompt');
     if (revision !== quickGeneration || !quickDialog.open) return;
     if (!context || typeof context.prompt !== 'string' || !context.prompt.trim()) {
-      if (quickDialog.open) {
-        if (!quickStatus.textContent) quickStatus.textContent = 'No usable context was returned.';
-        byId('ai-quick-retry').hidden = false;
-      }
+      quickLoading.hidden = true;
+      if (!quickStatus.textContent) quickStatus.textContent = 'No usable context was returned.';
+      byId('ai-quick-retry').hidden = false;
       return;
     }
     const response = await request('/api/suggest', {
       ...settings, prompt: context.prompt,
     }, 'suggestion');
     if (revision !== quickGeneration || !quickDialog.open) return;
+    quickLoading.hidden = true;
     if (!response || typeof response.suggestion !== 'string' || !response.suggestion.trim()) {
-      if (quickDialog.open) {
-        if (!quickStatus.textContent) quickStatus.textContent = 'The provider returned no suggestion.';
-        byId('ai-quick-retry').hidden = false;
-      }
+      if (!quickStatus.textContent) quickStatus.textContent = 'The provider returned no suggestion.';
+      byId('ai-quick-retry').hidden = false;
       return;
     }
     const captured = JSON.parse(byId('linescope-ai-context').textContent);
@@ -423,17 +507,85 @@
       response.suggestion, captured.sources[sourceId]?.source || '', target.line, target.endLine,
     );
     // Provider output stays inert; explanatory prose is separate from code.
-    answer.textContent = result.code;
-    answer.hidden = !result.code;
+    code.textContent = result.code;
+    quickCopyText = result.copyCode;
+    quickCodeBox.hidden = !result.code;
     explanation.textContent = result.explanation;
     explanation.hidden = !result.explanation;
     quickStatus.textContent = '';
-    (result.code ? answer : explanation).focus();
+    (result.code ? quickCopyButton : explanation).focus({ preventScroll: true });
+  }
+
+  function copyFromDialog(dialog, text) {
+    const previous = document.activeElement;
+    const buffer = document.createElement('textarea');
+    buffer.className = 'ai-copy-buffer';
+    buffer.value = text;
+    buffer.readOnly = true;
+    buffer.tabIndex = -1;
+    // Keep the selection inside the modal for browsers without Clipboard API.
+    dialog.append(buffer);
+    try {
+      buffer.focus({ preventScroll: true });
+      buffer.select();
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      buffer.remove();
+      previous?.focus({ preventScroll: true });
+    }
+  }
+
+  function setCopyFeedback(button, copied, message = '') {
+    const feedback = button.parentElement.querySelector('.ai-copy-status');
+    button.toggleAttribute('data-copied', copied);
+    button.title = copied ? 'Copied' : 'Copy';
+    feedback.toggleAttribute('data-error', Boolean(message) && !copied);
+    feedback.textContent = message;
+  }
+
+  async function copyCode(button, text) {
+    const dialog = button.closest('dialog');
+    const revision = generation;
+    const current = () => dialog?.open && !button.closest('[hidden]') && revision === generation;
+    if (!text || !current()) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      // Some report origins allow copying only through a focused selection.
+    }
+    if (!current()) return;
+    if (!copied) copied = copyFromDialog(dialog, text);
+    setCopyFeedback(button, copied, copied
+      ? 'Copied to clipboard.' : 'Could not copy automatically. Select the code to copy it manually.');
+  }
+
+  function makeCodeBox(text, language) {
+    const box = document.createElement('div');
+    box.className = 'ai-code-box';
+    const toolbar = codeToolbarTemplate.cloneNode(true);
+    toolbar.querySelector('.ai-code-label').textContent = language || 'Code';
+    const button = toolbar.querySelector('.ai-copy-button');
+    button.disabled = !text;
+    button.addEventListener('click', () => copyCode(button, text));
+
+    const pre = document.createElement('pre');
+    pre.tabIndex = 0;
+    pre.setAttribute('aria-label', language ? `${language} code` : 'Code');
+    const code = document.createElement('code');
+    code.textContent = text;
+    pre.append(code);
+    box.append(toolbar, pre);
+    return box;
   }
 
   settingsToggle.addEventListener('click', () => {
     activation = null;
-    pendingLine = false;
     openSettings();
   });
   byId('ai-provider').addEventListener('change', () => {
@@ -485,13 +637,7 @@
     }
     settings = candidate;
     updateConfigurationState();
-    const continueLine = pendingLine;
-    pendingLine = false;
     settingsDialog.close();
-    if (continueLine) {
-      if (target?.quick) openQuick();
-      else openSuggestion();
-    }
   });
   document.querySelectorAll('[data-ai-close]').forEach(button => {
     button.addEventListener('click', () => byId(button.dataset.aiClose).close());
@@ -500,19 +646,20 @@
     cancelModels();
     byId('ai-key').value = '';
     draftKey = '';
-    pendingLine = false;
-    restoreLineFocus();
   });
   suggestionDialog.addEventListener('close', () => {
+    showContextFiles(false);
     cancelRequest();
     restoreLineFocus();
   });
   quickDialog.addEventListener('close', () => {
     quickGeneration += 1;
+    quickLoading.hidden = true;
     cancelRequest();
     restoreLineFocus();
   });
   byId('ai-quick-retry').addEventListener('click', openQuick);
+  quickCopyButton.addEventListener('click', () => copyCode(quickCopyButton, quickCopyText));
 
   function restoreLineFocus() {
     if (!activation || settingsDialog.open || suggestionDialog.open || quickDialog.open) return;
@@ -538,7 +685,7 @@
   });
   document.addEventListener('click', event => {
     const button = event.target.closest('.ai-source-action, .ai-spark-button, [data-ai-selection]');
-    if (!button) return;
+    if (!button || connectionProblem()) return;
     event.preventDefault();
     cancelRequest();
     activation = { button, pointer: event.detail > 0 };
@@ -553,12 +700,6 @@
       execution: button.dataset.aiExecution,
       label: button.dataset.aiLabel,
     };
-    const problem = connectionProblem();
-    if (problem) {
-      pendingLine = true;
-      openSettings(problem);
-      return;
-    }
     if (target.quick) openQuick();
     else openSuggestion();
   });
@@ -569,7 +710,34 @@
   byId('ai-model-refresh').addEventListener('click', loadModels);
   byId('ai-problem').addEventListener('input', schedulePrompt);
   byId('ai-related').addEventListener('change', schedulePrompt);
-  prompt.addEventListener('input', updateControls);
+  filesInfo.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'touch') showContextFiles(true);
+  });
+  filesInfo.addEventListener('pointerleave', () => {
+    if (!filesInfo.contains(document.activeElement)) showContextFiles(false);
+  });
+  filesInfo.addEventListener('focusin', () => showContextFiles(true));
+  filesInfo.addEventListener('focusout', event => {
+    if (!filesInfo.contains(event.relatedTarget)) showContextFiles(false);
+  });
+  filesToggle.addEventListener('click', () => {
+    filesToggle.focus({ preventScroll: true });
+    showContextFiles(true);
+  });
+  suggestionDialog.addEventListener('pointerdown', event => {
+    if (!filesInfo.contains(event.target)) showContextFiles(false);
+  });
+  suggestionDialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !filesPreview.hidden) {
+      event.preventDefault();
+      if (filesPreview.contains(document.activeElement)) filesToggle.focus({ preventScroll: true });
+      showContextFiles(false);
+    }
+  });
+  prompt.addEventListener('input', () => {
+    updateContextFiles();
+    updateControls();
+  });
   byId('ai-cancel').addEventListener('click', () => {
     cancelRequest('Stopped waiting. The provider may still finish the request.');
   });
@@ -584,17 +752,17 @@
       model: settings.model,
       endpoint: settings.endpoint,
       api_key: settings.api_key,
-      prompt: prompt.value,
+      prompt: promptToSend(),
     }, 'suggestion');
     if (!response) return;
     if (typeof response.suggestion !== 'string' || !response.suggestion.trim()) {
       status.textContent = 'The provider returned no suggestion. Try again or choose another model.';
       return;
     }
-    // Model output is untrusted text, including any proposed code or markup.
-    byId('ai-answer').textContent = response.suggestion;
+    const answer = byId('ai-answer');
+    answer.replaceChildren(window.LineScopeAI.renderAnswer(response.suggestion, makeCodeBox));
     byId('ai-answer-section').hidden = false;
     status.textContent = 'Suggestion ready.';
-    byId('ai-answer').focus();
+    byId('ai-answer-title').focus();
   });
 })();

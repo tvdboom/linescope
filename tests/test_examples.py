@@ -471,6 +471,49 @@ def test_notebook_demos_use_default_trace_backend_and_memory(name):
     assert requests
 
 
+@pytest.mark.parametrize("exit_code", [0, 2])
+def test_spark_demo_output_filters_only_boilerplate_on_success(exit_code: int):
+    """Keep demo results and diagnostics on their original streams.
+
+    Simulate JVM startup and Windows cleanup output without launching Spark.
+    A failing demo must return its exit status and show every diagnostic.
+
+    Parameters
+    ----------
+    exit_code : int
+        Status returned by the simulated demo.
+
+    """
+    results = "Rows: 30000; report: spark.html\n"
+    cleanup = "SUCCESS: The process with PID 123 (child process of PID 42) has been terminated.\n"
+    startup = (
+        "WARNING: Using incubator modules: jdk.incubator.vector\n"
+        "26/11/04 19:38:48 WARN Shell: Did not find winutils.exe: "
+        "HADOOP_HOME and hadoop.home.dir are unset. -see Spark docs\n"
+    )
+    exited_gateway = 'ERROR: The process "123" not found.\n'
+    diagnostics = "26/11/04 19:38:49 WARN TaskSetManager: Lost task\nERROR: Spark error details\n"
+    stderr = startup + diagnostics + exited_gateway
+    child_code = (
+        f"import sys; sys.stdout.write({(results + cleanup)!r}); "
+        f"sys.stderr.write({stderr!r}); sys.exit({exit_code})"
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "examples/_spark_demo_output.py"),
+            "-c",
+            child_code,
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == exit_code
+    assert result.stdout == (results + cleanup if exit_code else results)
+    assert result.stderr == (stderr if exit_code else diagnostics)
+
+
 @pytest.mark.parametrize("worker_python", [None, "configured-python"])
 def test_spark_demo_configures_workers_before_startup(monkeypatch, mocker, worker_python):
     """Verify spark demo configures workers before startup.
@@ -512,6 +555,7 @@ def test_spark_demo_configures_workers_before_startup(monkeypatch, mocker, worke
 
     with pytest.raises(RuntimeError, match="Spark startup unavailable"):
         demo["main"]()
+    builder.config.assert_any_call("spark.ui.showConsoleProgress", "false")
     builder.getOrCreate.assert_called_once_with()
 
 

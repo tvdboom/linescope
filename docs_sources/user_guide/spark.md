@@ -13,6 +13,19 @@ with profile(spark=True, display="none") as session:
 session.save("spark.html")
 ```
 
+## Console output
+
+LineScope leaves Spark and JVM logging settings under your application's
+control. Profiling an existing session leaves its log level in effect. For
+quieter local runs, set `spark.ui.showConsoleProgress` to `false` before
+creating the session. Call `spark.sparkContext.setLogLevel("ERROR")` to limit
+logging once the session is running. To control Spark's earlier startup logs,
+configure `log4j2.properties` in Spark's configuration directory.
+
+The local Spark demo commands filter familiar startup and shutdown messages
+from successful runs. Other diagnostics remain visible, and failed runs show
+the full output.
+
 ## Lazy execution
 
 `filter` and `groupBy` build a plan; `collect` runs it. Driver line timing shows

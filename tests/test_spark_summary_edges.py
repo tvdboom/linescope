@@ -10,7 +10,7 @@ from copy import deepcopy
 import pytest
 
 from linescope.model import SparkOperator
-from linescope.render.spark import _operator_cost, _output_rows, _spark_steps, _step_kind
+from linescope.spark.steps import _operator_cost, _output_rows, _spark_steps, _step_kind
 
 
 @pytest.mark.parametrize(

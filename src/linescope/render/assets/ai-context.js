@@ -170,6 +170,7 @@
     + 'Prefer an available executed Spark plan over assumptions about the initial plan.\n'
     + "Compare initial and final AQE plans when available. Operator metrics retain Spark's "
     + 'native names and units: timing is milliseconds and nsTiming is nanoseconds. '
+    + 'The Spark steps are in data-flow order, not time order. '
     + 'Fused pipeline timings cover multiple operators and must not be added to child costs. '
     + 'Rows and stage counters describe captured results; '
     + 'actual result datasets are not captured.\n'
@@ -190,7 +191,16 @@
 
   function bounded(value, budget) {
     if (length(serialize(value)) <= budget) return [value, false];
-    if (typeof value === 'string') return [clip(value, Math.max(14, Math.floor((budget - 2) / 6))), true];
+    if (typeof value === 'string') {
+      let low = 14;
+      let high = Math.min(budget, length(value));
+      while (low < high) {
+        const limit = Math.floor((low + high + 1) / 2);
+        if (length(serialize(clip(value, limit))) <= budget) low = limit;
+        else high = limit - 1;
+      }
+      return [clip(value, low), true];
+    }
     if (value && typeof value === 'object') {
       const array = Array.isArray(value);
       const result = array ? [] : {};
@@ -210,6 +220,19 @@
       return [result, true];
     }
     return [null, true];
+  }
+
+  function boundAction(action, budget) {
+    const { executed_plan: plan, ...evidence } = action;
+    if (!plan) {
+      const [retained] = bounded(action, budget);
+      return { ...retained, context_omitted: true };
+    }
+    const overhead = '"executed_plan": , '.length;
+    const allowance = Math.max(Math.floor(budget * 2 / 3), budget - length(serialize(evidence))) - overhead;
+    const [retainedPlan] = bounded(plan, allowance);
+    const [retained] = bounded(evidence, budget - length(serialize(retainedPlan)) - overhead);
+    return { executed_plan: retainedPlan, ...retained, context_omitted: true };
   }
 
   function buildPrompt(context, sourceId, line, options = {}) {
@@ -292,6 +315,23 @@
       .filter(execution => scope !== 'spark' || executionId === null || execution.id === executionId)
       .map(execution => [run, execution]));
     if (scope === 'spark' && !actions.length) throw new Error('Select a Spark action captured in this report.');
+    const focusedIds = new Set();
+    if (scope === 'line') {
+      const focus = selectedLines && new Set(selectedLines);
+      const isFocusedLine = number => focus ? focus.has(number) : line <= number && number <= endLine;
+      for (const run of context.runs) {
+        for (const record of run.lines) {
+          if (record.location.source_id === sourceId && isFocusedLine(record.location.line)) {
+            for (const id of record.spark_executions) focusedIds.add(id);
+          }
+        }
+      }
+      for (const [, execution] of actions) {
+        if (execution.location?.source_id === sourceId && isFocusedLine(execution.location.line)) {
+          focusedIds.add(execution.id);
+        }
+      }
+    }
     let selected = [];
     let anchors = [];
     if (scope === 'line') {
@@ -335,10 +375,12 @@
     }
     let used = length(requestInstructions) + length(serialize(data));
     const included = new Set(scope === 'line' ? [sourceId] : []);
+    const reserve = Math.max(32000, actions.reduce((total, [, execution]) => focusedIds.has(execution.id)
+      ? total + length(serialize(execution)) + 1200 : total, 0));
     for (const [identity, [anchor, reason]] of anchors) {
       const source = sourceContext(context, identity, anchor, reason, 8000);
       const size = length(serialize(source)) + 2;
-      if (included.size >= MAX_SOURCES || used + size > MAX_PROMPT - 32000) {
+      if (included.size >= MAX_SOURCES || used + size > MAX_PROMPT - reserve) {
         data.related_sources_omitted = true;
         continue;
       }
@@ -347,20 +389,11 @@
       used += size;
     }
     if (scope === 'line') {
-      const linked = new Set(context.runs.flatMap(run => run.lines
-        .filter(record => record.location.source_id === sourceId && line <= record.location.line && record.location.line <= endLine)
-        .flatMap(record => record.spark_executions)));
-      actions = actions.filter(([, execution]) => linked.has(execution.id)
+      actions = actions.filter(([, execution]) => focusedIds.has(execution.id)
         || (execution.location && included.has(execution.location.source_id)));
-      const selectedAction = execution => execution.location?.source_id === sourceId && line <= execution.location.line && execution.location.line <= endLine;
-      actions.sort((a, b) => Number(!selectedAction(a[1])) - Number(!selectedAction(b[1])));
+      actions.sort((a, b) => Number(!focusedIds.has(a[1].id)) - Number(!focusedIds.has(b[1].id)));
     }
-    for (const [index, [run, execution]] of actions.entries()) {
-      const remaining = MAX_PROMPT - used - 100;
-      if (remaining < 1000) {
-        data.spark_executions_omitted = true;
-        break;
-      }
+    const records = actions.map(([run, execution]) => {
       const location = execution.location;
       const { location: ignored, ...evidence } = execution;
       const action = {
@@ -373,11 +406,24 @@
         ...evidence,
         context_omitted: false,
       };
-      const budget = Math.min(remaining, Math.max(2000, Math.floor(remaining / (actions.length - index))));
-      const [retained, omitted] = bounded(action, budget);
-      retained.context_omitted = omitted;
-      data.spark_executions.push(retained);
-      used += length(serialize(retained)) + 2;
+      return { action, size: length(serialize(action)) + 2 };
+    });
+    const priorityCount = records.filter(({ action }) => focusedIds.has(action.id)).length;
+    for (const group of [records.slice(0, priorityCount), records.slice(priorityCount)]) {
+      let groupSize = group.reduce((total, { size }) => total + size, 0);
+      for (const [index, { action, size }] of group.entries()) {
+        const remaining = MAX_PROMPT - used - 100;
+        if (remaining < 1000) {
+          data.spark_executions_omitted = true;
+          break;
+        }
+        groupSize -= size;
+        const share = Math.floor(remaining / (group.length - index));
+        const budget = Math.min(remaining, Math.max(2000, share, remaining - groupSize));
+        const retained = size <= budget ? action : boundAction(action, budget - 2);
+        data.spark_executions.push(retained);
+        used += length(serialize(retained)) + 2;
+      }
     }
     return requestInstructions + serialize(data);
   }
@@ -386,9 +432,14 @@
     const lines = sourceLines(value).map(line => line.trimEnd());
     while (lines.length && !lines[0].trim()) lines.shift();
     while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-    const indentation = lines.reduce((minimum, line) => line.trim()
-      ? Math.min(minimum, line.match(/^[ \t]*/)[0].length) : minimum, Infinity);
-    return lines.map(line => line.slice(indentation)).join('\n');
+    let prefix = null;
+    for (const line of lines) {
+      if (!line) continue;
+      if (prefix === null) prefix = line.match(/^[ \t]*/)[0];
+      while (!line.startsWith(prefix)) prefix = prefix.slice(0, -1);
+      if (!prefix) break;
+    }
+    return lines.map(line => line.slice(prefix?.length ?? 0)).join('\n');
   }
 
   function formatQuickSuggestion(suggestion, source, line, endLine = line) {
@@ -396,10 +447,10 @@
     const noGain = 'No performance gain to update.';
     if (/^no (?:clear |safe |meaningful |measurable )?performance (?:gain|improvement)\b/i.test(text)
       || /^(?:no changes?(?: needed| required| recommended)?|(?:do not|don't) change (?:anything|the code)|(?:keep|leave) (?:it|the code) unchanged)[.!]?$/i.test(text)) {
-      return { code: '', explanation: noGain };
+      return { code: '', copyCode: '', explanation: noGain };
     }
     const fenced = text.match(/(?:^|\n)```(?:python|py)?[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*(?=\r?\n|$)/i);
-    const code = fenced ? fenced[1] : text;
+    const code = fenced ? fenced[1] : suggestion.replace(/^(?:[ \t]*\r?\n)+|(?:\r?\n[ \t]*)+$/g, '');
     const explanation = fenced
       ? (text.slice(0, fenced.index) + text.slice(fenced.index + fenced[0].length)).trim()
       : '';
@@ -410,11 +461,14 @@
     // line. Only compare blocks covering the selection in this exact snapshot.
     for (let start = Math.max(0, line - count); start <= Math.min(line - 1, original.length - count); start += 1) {
       if (start + count >= endLine && normalized === normalizeCode(original.slice(start, start + count).join('\n'))) {
-        return { code: '', explanation: noGain };
+        return { code: '', copyCode: '', explanation: noGain };
       }
     }
     return {
-      code,
+      // The preview starts at the code box edge; the clipboard preserves the
+      // original indentation for pasting back into the surrounding source.
+      code: normalized,
+      copyCode: code,
       explanation: explanation.split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, 4).join('\n'),
     };
   }

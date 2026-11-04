@@ -46,27 +46,29 @@ notebook-test:
 
 alias demo := demo-script
 
-# Run the documented script example and open its HTML report.
-demo-script:
-    uv run python examples/script_example.py
+# Run the script example; pass --ai-agent codex to open the live viewer.
+demo-script *args:
+    uv run python examples/script_example.py {{args}}
 
 # Use the checkout's kernel and keep executed notebooks in reports/.
-_demo-notebook name extra_args="":
+_demo-notebook name report extra_args *viewer_args:
     uv run --group demo --extra notebook {{extra_args}} python -m ipykernel install --sys-prefix --name python3
-    uv run --group demo --extra notebook {{extra_args}} python -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=600 --output-dir reports --output {{name}} examples/notebooks/{{name}}.ipynb
+    uv run --group demo --extra notebook {{extra_args}} python {{ if name == "spark_example" { "examples/_spark_demo_output.py " } else { "" } }}-m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=600 --output-dir reports --output {{name}} examples/notebooks/{{name}}.ipynb
     uv run --group demo --extra notebook {{extra_args}} python -m nbformat.sign reports/{{name}}.ipynb
-    uv run --group demo --extra notebook {{extra_args}} python -m jupyterlab --ServerApp.root_dir=. reports/{{name}}.ipynb
+    uv run --group demo --extra notebook {{extra_args}} {{ if viewer_args == "" { "python -m jupyterlab --ServerApp.root_dir=. reports/" + name + ".ipynb" } else { "linescope --serve examples/notebooks/" + report + " " + viewer_args } }}
 
-# Execute the notebook example and open its outputs in JupyterLab (Ctrl+C to stop).
-demo-notebook: (_demo-notebook "notebook_example")
+# Execute the notebook example and open JupyterLab or the live report viewer.
+demo-notebook *viewer_args: (_demo-notebook "notebook_example" "notebook.html" "" viewer_args)
 
-# Execute the NVIDIA CUDA notebook and open its outputs; requires a CUDA GPU.
-demo-gpu: (_demo-notebook "gpu_example" "--group gpu")
+# Execute the NVIDIA CUDA notebook and open JupyterLab or the live report viewer.
+demo-gpu *viewer_args: (_demo-notebook "gpu_example" "gpu.html" "--group gpu --extra scalene" viewer_args)
 
-# Execute the Spark notebook and open its outputs; requires Java on PATH.
-demo-spark-notebook: (_demo-notebook "spark_example" "--group spark")
+# Execute the Spark notebook and open JupyterLab or the live report viewer.
+demo-spark-notebook *viewer_args: (_demo-notebook "spark_example" "spark.html" "--group spark" viewer_args)
 
-# Run the documented local Spark example and open its report; requires Java on PATH.
-demo-spark:
-    uv run --group spark python examples/spark_example.py
-    uv run python -c "from pathlib import Path; import webbrowser; webbrowser.open(Path('spark.html').resolve().as_uri())"
+open_spark_report := '''python -c "from pathlib import Path; import webbrowser; webbrowser.open(Path('spark.html').resolve().as_uri())"'''
+
+# Run the local Spark example; pass --ai-agent codex to open the live viewer.
+demo-spark *viewer_args:
+    @uv run --group spark python examples/_spark_demo_output.py examples/spark_example.py
+    @uv run {{ if viewer_args == "" { open_spark_report } else { "linescope --serve spark.html " + viewer_args } }}

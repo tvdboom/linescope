@@ -2742,10 +2742,6 @@ class TestReportSafety:
             *document.find_all("a", css="ai-help-link"),
         ]
         assert len(external_links) == 4
-        assert all(
-            link.attributes["href"].startswith("https://tvdboom.github.io/linescope/user_guide/")
-            for link in external_links
-        )
         csp = next(
             node
             for node in document.find_all("meta")
@@ -2807,9 +2803,9 @@ class TestReportSafety:
             method,
         ]
         assert [link.attributes["href"] for link in links] == [
-            "https://tvdboom.github.io/linescope/user_guide/reports/#run-status",
-            f"https://tvdboom.github.io/linescope/user_guide/backends/#{section}",
-            "https://tvdboom.github.io/linescope/user_guide/reports/#collection-method",
+            "https://tvdboom.github.io/linescope/latest/user_guide/reports/#run-status",
+            f"https://tvdboom.github.io/linescope/latest/user_guide/backends/#{section}",
+            "https://tvdboom.github.io/linescope/latest/user_guide/reports/#collection-method",
         ]
         for link in links:
             assert link.attributes["target"] == "_blank"

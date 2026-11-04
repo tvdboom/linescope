@@ -27,8 +27,9 @@ heading to sort; select it again to reverse. **Source** restores line order.
 
 ## AI suggestions
 
-Select the AI icon beside a source line or on a Spark view. See
-[AI suggestions](ai.md) for setup and context options.
+Use the AI button in the report header to connect a model. Once connected,
+you can request suggestions for source lines and individual Spark actions.
+See [AI suggestions](ai.md) for setup and context options.
 
 ## Report header
 

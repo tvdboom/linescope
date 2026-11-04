@@ -1,7 +1,7 @@
 """LineScope.
 
 Author: Mavs
-Description: Reduce captured Spark plans to main data-flow steps for reports.
+Description: Summarize captured Spark plans for reporting and review.
 
 """
 

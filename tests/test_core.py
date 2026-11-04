@@ -822,7 +822,12 @@ class TestSession:
         wrapper = ReportDOM(displayed[0]._repr_html_()).root
         assert len(wrapper.find_all()) == 1
         iframe = wrapper.find_all("iframe")[0]
-        assert iframe.attributes["sandbox"] == "allow-scripts allow-same-origin"
+        assert set(iframe.attributes["sandbox"].split()) == {
+            "allow-scripts",
+            "allow-same-origin",
+            "allow-popups",
+            "allow-popups-to-escape-sandbox",
+        }
         inline_html = iframe.attributes["srcdoc"]
         embedded = ReportDOM(inline_html).root
         head = embedded.find_all("head")[0]
@@ -840,7 +845,9 @@ class TestSession:
             if href.startswith("#"):
                 assert href[1:] in ids
             else:
-                assert href.startswith("https://tvdboom.github.io/linescope/")
+                assert href.startswith(
+                    ("https://tvdboom.github.io/linescope/latest/", "https://github.com/tvdboom/")
+                )
 
         # Only the embedded document gets a base; source and standalone HTML survive.
         assert source.strip() in embedded.text()

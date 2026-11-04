@@ -81,6 +81,7 @@ def main():
     spark = (
         SparkSession.builder.master("local[2]")
         .appName("LineScope example")
+        .config("spark.ui.showConsoleProgress", "false")
         .config("spark.sql.adaptive.enabled", "true")
         .config("spark.sql.shuffle.partitions", "2")
         .getOrCreate()

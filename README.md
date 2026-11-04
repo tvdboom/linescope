@@ -109,17 +109,6 @@ total = sum(value * value for value in range(100_000))
 - [User guide](https://tvdboom.github.io/linescope/latest/user_guide/introduction/)
 - [Notebooks and Databricks](https://tvdboom.github.io/linescope/latest/user_guide/notebooks/)
 - [Spark](https://tvdboom.github.io/linescope/latest/user_guide/spark/)
-- [AI suggestions](https://tvdboom.github.io/linescope/latest/user_guide/ai/)
+- [AI suggestions](https://github.com/tvdboom/linescope/blob/master/docs_sources/user_guide/ai.md)
 - [API reference](https://tvdboom.github.io/linescope/latest/api/configuration/config/)
 - [CLI reference](https://tvdboom.github.io/linescope/latest/cli/linescope/)
-
-## Contribute
-
-```console
-git clone https://github.com/tvdboom/linescope.git
-cd linescope
-uv sync --locked
-```
-
-See the [development guide](https://tvdboom.github.io/linescope/latest/development/)
-for tests and contribution instructions. LineScope is [MIT licensed](LICENSE).
