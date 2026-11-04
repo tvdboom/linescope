@@ -11,12 +11,17 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
+import tomllib
 
 from click.testing import CliRunner
 import pytest
 
 from linescope import cli
 from tests.test_render import ReportDOM
+
+PROJECT_VERSION = tomllib.loads(
+    (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+)["project"]["version"]
 
 
 @pytest.fixture
@@ -87,7 +92,10 @@ class TestCommandParsing:
 
     @pytest.mark.parametrize(
         ("argument", "expected"),
-        [("--help", "Profile your Python source"), ("--version", "LineScope, version 0.1.0")],
+        [
+            ("--help", "Profile your Python source"),
+            ("--version", f"LineScope, version {PROJECT_VERSION}"),
+        ],
     )
     def test_help_and_version(self, runner, argument, expected):
         """Verify help and version.

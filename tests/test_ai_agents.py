@@ -64,22 +64,27 @@ def test_agent_failure_does_not_expose_diagnostics(script, message):
 
 
 def test_agent_timeout_terminates_child_and_removes_context(tmp_path):
-    """Reap a slow child and remove the captured prompt after a timeout.
+    """Reap a process tree and remove its captured prompt after a timeout.
 
-    The child records its working directory before sleeping so cleanup can
-    be checked without relying on exact runtime measurements.
+    A descendant inherits the prompt and reply handles and records its
+    working directory before sleeping.
 
     """
     marker = tmp_path / "directory.txt"
-    script = (
+    descendant = (
         "import os,sys,time; from pathlib import Path; "
         "Path(sys.argv[1]).write_text(os.getcwd()); time.sleep(30)"
+    )
+    script = (
+        "import subprocess,sys; "
+        "subprocess.run([sys.executable, '-c', *sys.argv[1:]], "
+        "stdin=sys.stdin, stdout=sys.stdout, check=True)"
     )
     with pytest.raises(ValueError, match="timed out"):
         request_agent_suggestion(
             "private snapshot",
-            (sys.executable, "-c", script, str(marker)),
-            timeout=2,
+            (sys.executable, "-c", script, descendant, str(marker)),
+            timeout=3,
         )
     assert marker.exists()
     assert not Path(marker.read_text()).exists()

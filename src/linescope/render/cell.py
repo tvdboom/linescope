@@ -24,6 +24,7 @@ from linescope.render.html import (
     _source_name,
     _time,
 )
+from linescope.render.statements import _Statement, _Statements
 
 _STYLE = """
 .linescope-cell-summary{box-sizing:border-box;width:fit-content;max-width:100%;
@@ -39,7 +40,7 @@ background:transparent;color:inherit;font:inherit}
 .linescope-cell-summary .ls-cell-table th,
 .linescope-cell-summary .ls-cell-table td{padding:6px 12px;
 border:0;text-align:left;background:transparent;color:inherit;
-vertical-align:middle;white-space:nowrap}
+vertical-align:top;white-space:nowrap}
 .linescope-cell-summary .ls-cell-table thead th{padding:8px 12px;
 font-size:12px;font-weight:600;
 letter-spacing:0;text-transform:none;background:#0f766e0a;
@@ -165,12 +166,12 @@ def _hidden_source_lines(source: SourceUnit) -> set[int]:
 def _source_rows(
     result: ProfileResult,
     cell: SourceUnit | None,
-) -> list[tuple[SourceUnit | None, str, LineStats]]:
+) -> list[tuple[SourceUnit | None, _Statement | None, LineStats]]:
     """Pair relevant source snapshots with available cell metrics.
 
     Show the current cell first, then sources called during this execution.
     Keep unrelated session snapshots out of the table. Create presentation-only
-    rows with unknown metrics for unobserved lines, and retain measurements
+    rows with unknown metrics for unobserved statements, and retain measurements
     whose source text is unavailable without changing the normalized result.
     Omit blank, comment-only, and docstring-only rows from the compact table.
 
@@ -184,9 +185,9 @@ def _source_rows(
 
     Returns
     -------
-    list[tuple[[SourceUnit] | None, str, [LineStats]]]
-        Source snapshot, complete visible line text, and available measurements
-        in original source order. Missing source text is labeled `Unavailable`.
+    list[tuple[[SourceUnit] | None, _Statement | None, [LineStats]]]
+        Source snapshot, complete statement, and available measurements in
+        original source order. Missing source text has no statement.
 
     """
     sources = {cell.id: cell} if cell is not None else {}
@@ -197,17 +198,30 @@ def _source_rows(
             sources.setdefault(source.id, source)
 
     rows = []
+    statements = _Statements(sources)
     for source in sources.values():
         hidden = _hidden_source_lines(source)
         for number, text in enumerate(source.source.splitlines() or [""], 1):
             location = SourceLocation(source.id, number)
             line = data.pop(location, None)
-            if number not in hidden:
-                rows.append((source, text, line or LineStats(location)))
+            if number in hidden:
+                continue
+            statement = statements.get(location)
+            if statement is None:
+                continue
+            if statement.start in hidden:
+                # A closing docstring line may also contain executable code.
+                statement = _Statement(source, number, number, text)
+            if line is None:
+                # The opening line represents a statement with no observations.
+                if number != statement.start or any(
+                    other not in hidden and SourceLocation(source.id, other) in data
+                    for other in range(number + 1, statement.end + 1)
+                ):
+                    continue
+            rows.append((source, statement, line or LineStats(location)))
 
-    rows.extend(
-        (sources.get(line.location.source_id), "Unavailable", line) for line in data.values()
-    )
+    rows.extend((sources.get(line.location.source_id), None, line) for line in data.values())
     return rows
 
 
@@ -222,10 +236,10 @@ def render_cell_summary(
     Show current cell and called project source in original line order,
     omitting blank, docstring-only, and comment-only rows. Mark gaps in original
     line numbers with a thicker divider and a line-number tooltip. Keep
-    unobserved code lines, preserve known zero counts, and display unknown
+    unobserved statements, preserve known zero counts, and display unknown
     metrics as em dashes. Return an empty string when no visible rows remain.
     Start with a narrow, unnamed line-number column followed by Time. Apply the
-    full report's red time heatmap and keep complete source lines in
+    full report's red time heatmap and keep complete statements in
     the final column without wrapping or notebook-theme code boxes. Scroll
     horizontally when needed. Keep diagnostics in the result and scope every
     CSS rule to this fragment so the surrounding notebook retains its own
@@ -318,10 +332,14 @@ def render_cell_summary(
 
     maximum = max((line.wall_time_ns or 0 for _, _, line in rows), default=0)
     previous: SourceLocation | None = None
-    for order, (source, text, line) in enumerate(rows):
+    for order, (source, statement, line) in enumerate(rows):
         number = line.location.line
+        start = statement.start if statement is not None else number
+        end = statement.end if statement is not None else number
+        line_range = statement.line_range if statement is not None else str(number)
+        text = statement.display_text if statement is not None else "Unavailable"
         omitted = (
-            number - previous.line - 1
+            start - previous.line - 1
             if previous is not None and previous.source_id == line.location.source_id
             else 0
         )
@@ -329,10 +347,13 @@ def render_cell_summary(
         location = ""
         if source is not None and (cell is None or source.id != cell.id):
             name = _source_name(source) if source.kind == SourceKind.NOTEBOOK else source.path
-            location = f"{name}:{number}"
+            location = f"{name}:{line_range}"
+        if number != start:
+            context = f"Measurement on line {number}"
+            location = f"{location} · {context}" if location else context
         if omitted > 0:
             context = (
-                f"{omitted} source line{'s' if omitted != 1 else ''} omitted before line {number}"
+                f"{omitted} source line{'s' if omitted != 1 else ''} omitted before line {start}"
             )
             location = f"{location}; {context}" if location else context
         origin = f' title="{escape(location)}" aria-label="{escape(location)}"' if location else ""
@@ -366,7 +387,7 @@ def render_cell_summary(
                     f'<tr{gap} style="--heat:{_heat(line.wall_time_ns, maximum):.5f}"'
                     f"{_sort_values(raw)}>"
                 ),
-                f'<td class="ls-cell-line-number"{origin}>{number}</td>',
+                f'<td class="ls-cell-line-number"{origin}>{line_range}</td>',
                 f'<td class="ls-cell-number">{_time(line.wall_time_ns)}</td>',
                 *(
                     [f'<td class="ls-cell-number">{_count(line.samples)}</td>']
@@ -378,6 +399,6 @@ def render_cell_summary(
                 "</tr>",
             )
         )
-        previous = line.location
+        previous = SourceLocation(line.location.source_id, end)
     parts.append("</tbody></table></div></section>")
     return "".join(parts)

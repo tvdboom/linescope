@@ -2,6 +2,12 @@
 
 Open **Overview** to find expensive lines, then follow a source link.
 
+Source excerpts show the complete statement with its original line breaks and
+relative indentation. The entire location label, such as
+`script_example.py:83-86`, links to line 83, even when the measurement came
+from a continuation line. Each measurement describes the line where it was
+collected.
+
 ![Report overview](../img/report.jpg)
 
 ## Views

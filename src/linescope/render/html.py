@@ -32,7 +32,6 @@ from linescope.model import (
     LineStats,
     ProfileResult,
     ProfileRun,
-    SourceLocation,
     SourceUnit,
     SparkExecution,
     SparkOperator,
@@ -45,6 +44,7 @@ from linescope.render.spark import (
     _SparkStep,
     _StepKind,
 )
+from linescope.render.statements import _Statement, _Statements
 
 
 def _key(prefix: str, identity: str) -> str:
@@ -114,24 +114,87 @@ def _spark_operator_id(execution_id: str, operator_id: str) -> str:
     return f"{_key('spark', execution_id)}-{_key('operator', operator_id)}"
 
 
-def _spark_source_link(location: SourceLocation | None, sources: dict[str, SourceUnit]) -> str:
-    """Link an action's exact trigger to its captured source when available.
+def _statement_label(statement: _Statement) -> str:
+    """Format a captured statement's filename and inclusive line range.
 
-    Keep unavailable trigger snapshots unlinked instead of guessing from
-    transformation references.
+    Parameters
+    ----------
+    statement : _Statement
+        Excerpt with its owning snapshot and physical line boundaries.
+
+    Returns
+    -------
+    str
+        Plain location label for display or sorting.
 
     """
-    unit = sources.get(location.source_id) if location else None
+    return f"{_source_name(statement.unit)}:{statement.line_range}"
 
-    if unit is None or location is None or not 0 < location.line <= len(unit.source.splitlines()):
-        return "Trigger source unavailable"
 
-    path = _source_name(unit)
-    label = f"{path}:{location.line}"
-    return (
-        f'<a href="{_source_link(location.source_id, location.line)}"'
-        f' title="Go to triggering source line">{escape(label)}</a>'
+def _statement_link(statement: _Statement, measured_line: int | None = None) -> str:
+    """Link a statement's complete location label to its opening line.
+
+    Parameters
+    ----------
+    statement : _Statement
+        Excerpt from the source page that owns the anchor.
+
+    measured_line : int | None, default=None
+        Actual line of the measurement, shown on hover for a continuation.
+
+    Returns
+    -------
+    str
+        Escaped link markup containing the complete location label.
+
+    """
+    href = _source_link(statement.unit.id, statement.start)
+    label = _statement_label(statement)
+    title = (
+        f' title="Measured on line {measured_line}"'
+        if measured_line is not None and measured_line != statement.start
+        else ""
     )
+    return f'<a href="{href}"{title}>{escape(label)}</a>'
+
+
+def _statement_code(statement: _Statement, *, spark: bool = False) -> str:
+    """Render an escaped excerpt aligned to the start of its source column.
+
+    Parameters
+    ----------
+    statement : _Statement
+        Captured source text and its physical line boundaries.
+
+    spark : bool, default=False
+        Whether to use the Spark trigger's block layout.
+
+    Returns
+    -------
+    str
+        Code element containing the complete statement.
+
+    """
+    css = "statement-code spark-source" if spark else "statement-code"
+    text = statement.display_text if statement.end > statement.start else statement.text.strip()
+    return f'<code class="{css}">{escape(text)}</code>'
+
+
+def _spark_source_link(statement: _Statement | None) -> str:
+    """Link the captured trigger or show the unavailable source label.
+
+    Parameters
+    ----------
+    statement : _Statement | None
+        Captured trigger, if its source is available.
+
+    Returns
+    -------
+    str
+        Escaped source link or an unavailable trigger label.
+
+    """
+    return _statement_link(statement) if statement is not None else "Trigger source unavailable"
 
 
 def _time(value: int | None) -> str:
@@ -912,18 +975,15 @@ def _spark_operators(operators: list[SparkOperator]) -> list[tuple[SparkOperator
     return rows
 
 
-def _spark_trigger(location: SourceLocation | None, sources: dict[str, SourceUnit]) -> str:
-    """Render an action's exact trigger link and captured source text.
+def _spark_trigger(statement: _Statement | None) -> str:
+    """Render an action's trigger link and complete captured statement.
 
     Leave unavailable trigger snapshots explicitly unavailable.
 
     Parameters
     ----------
-    location : [SourceLocation] | None
-        Captured project source location, when available.
-
-    sources : dict[str, SourceUnit]
-        Captured source snapshots keyed by stable identifiers.
+    statement : _Statement | None
+        Captured trigger, if its source is available.
 
     Returns
     -------
@@ -931,15 +991,8 @@ def _spark_trigger(location: SourceLocation | None, sources: dict[str, SourceUni
         Trigger link and escaped captured source, when available.
 
     """
-    link = _spark_source_link(location, sources)
-    unit = sources.get(location.source_id) if location else None
-    if unit and location and 0 < location.line <= len(unit.source.splitlines()):
-        text = unit.source.splitlines()[location.line - 1].strip()
-        link += (
-            f'<code class="spark-source" title="{escape(text, quote=True)}">{escape(text)}</code>'
-        )
-
-    return link
+    link = _spark_source_link(statement)
+    return link + _statement_code(statement, spark=True) if statement is not None else link
 
 
 def _spark_cost_cells(cost: _SparkCost) -> list[str]:
@@ -1034,7 +1087,7 @@ def _spark_cost_table(
 
 def _spark_operator_rows(
     executions: list[SparkExecution],
-    sources: dict[str, SourceUnit],
+    statements: _Statements,
     *,
     context: bool = False,
 ) -> list[tuple[list[str], list[str | int | None]]]:
@@ -1048,8 +1101,8 @@ def _spark_operator_rows(
     executions : list[SparkExecution]
         Observed actions whose physical operators are rendered.
 
-    sources : dict[str, SourceUnit]
-        Captured source snapshots keyed by stable identifiers.
+    statements : _Statements
+        Captured source used to resolve action triggers.
 
     context : bool, default=False
         Context or display option used by the operation.
@@ -1062,6 +1115,7 @@ def _spark_operator_rows(
     """
     rows = []
     for execution in executions:
+        trigger = statements.get(execution.location) if context else None
         for operator, cost in _spark_operators(execution.operators):
             name = (
                 f"Fused pipeline · {operator.name}"
@@ -1083,14 +1137,12 @@ def _spark_operator_rows(
                     f'<a href="#{_key("spark", execution.id)}">{escape(execution.name)} '
                     f'#{escape(execution.id[:8])}</a><small class="spark-secondary">'
                     f"Action trigger: "
-                    f"{_spark_source_link(execution.location, sources)}</small>"
+                    f"{_spark_source_link(trigger)}</small>"
                 )
 
-                unit = sources.get(execution.location.source_id) if execution.location else None
                 values.append(
                     f"{execution.name} #{execution.id[:8]} "
-                    f"{unit.path if unit else ''}:"
-                    f"{execution.location.line if execution.location else ''}"
+                    f"{_statement_label(trigger) if trigger is not None else ''}"
                 )
 
             values.extend([cost.time_ns, cost.peak_memory_bytes, cost.spill_bytes])
@@ -1202,7 +1254,7 @@ def _spark_summary(executions: list[SparkExecution]) -> str:
     )
 
 
-def _spark_action_table(executions: list[SparkExecution], sources: dict[str, SourceUnit]) -> str:
+def _spark_action_table(executions: list[SparkExecution], statements: _Statements) -> str:
     """Summarize each action's wall time and largest reported plan costs.
 
     Use the same steps and shared pipelines as the action detail findings.
@@ -1214,8 +1266,8 @@ def _spark_action_table(executions: list[SparkExecution], sources: dict[str, Sou
     executions : list[[SparkExecution]]
         Captured actions, including actions from child notebook runs.
 
-    sources : dict[str, [SourceUnit]]
-        Source snapshots used to link each action's exact trigger line.
+    statements : _Statements
+        Captured source used to resolve each action's trigger statement.
 
     Returns
     -------
@@ -1225,6 +1277,7 @@ def _spark_action_table(executions: list[SparkExecution], sources: dict[str, Sou
     """
     rows = []
     for execution in executions:
+        trigger = statements.get(execution.location)
         cost = _spark_action_cost(execution)
         status = (
             f'<small class="spark-secondary">{escape(execution.status)}</small>'
@@ -1239,13 +1292,13 @@ def _spark_action_table(executions: list[SparkExecution], sources: dict[str, Sou
                         f"{escape(execution.name)} <small>#{escape(execution.id[:8])}</small>"
                         f"</a>{_ai_spark_button(execution)}{status}"
                     ),
-                    _spark_trigger(execution.location, sources),
+                    _spark_trigger(trigger),
                     f'<strong class="hot-time">{_time(execution.stats.wall_time_ns)}</strong>',
                     *_spark_cost_cells(cost),
                 ],
                 [
                     execution.name,
-                    _source_sort_values(execution.location, sources)[0],
+                    _statement_label(trigger) if trigger is not None else None,
                     execution.stats.wall_time_ns,
                     cost.time_ns,
                     cost.peak_memory_bytes,
@@ -1820,8 +1873,8 @@ def _ai_quick_icon() -> str:
     )
 
 
-def _ai_button(unit: SourceUnit, line: int) -> str:
-    """Attach detailed and quick actions to an exact captured source line.
+def _ai_button(unit: SourceUnit, line: int, end_line: int | None = None) -> str:
+    """Attach detailed and quick actions to an exact captured source range.
 
     Keep the button text empty so table text and source copies retain only
     the captured code. The shared icon supplies its visual mark and its
@@ -1835,6 +1888,9 @@ def _ai_button(unit: SourceUnit, line: int) -> str:
     line : int
         One-based line within this snapshot, including notebook cell lines.
 
+    end_line : int | None, default=None
+        Inclusive end of a multiline statement, when shown in the overview.
+
     Returns
     -------
     str
@@ -1842,14 +1898,20 @@ def _ai_button(unit: SourceUnit, line: int) -> str:
 
     """
     label = f"{_source_name(unit)}:{line}"
+    target = f' data-ai-source="{_key("source", unit.id)}" data-ai-line="{line}"'
+    kind = "line"
+    if end_line is not None and end_line > line:
+        label += f"-{end_line}"
+        target += f' data-ai-end-line="{end_line}"'
+        kind = "statement"
     return (
         '<button type="button" class="ai-line-button ai-source-action"'
-        f' data-ai-source="{_key("source", unit.id)}" data-ai-line="{line}"'
+        f"{target}"
         f' data-ai-label="{escape(label, quote=True)}"'
         f' aria-label="Ask AI to improve {escape(label, quote=True)}"'
-        f' title="Ask AI to improve this line">{_ai_icon()}</button>'
+        f' title="Ask AI to improve this {kind}">{_ai_icon()}</button>'
         '<button type="button" class="ai-quick-button ai-source-action" data-ai-quick="true"'
-        f' data-ai-source="{_key("source", unit.id)}" data-ai-line="{line}"'
+        f"{target}"
         f' data-ai-label="{escape(label, quote=True)}"'
         f' aria-label="Quick AI code for {escape(label, quote=True)}"'
         f' title="Quick AI code suggestion">{_ai_quick_icon()}</button>'
@@ -2255,16 +2317,16 @@ def _notebook_icon() -> str:
     )
 
 
-def _memory_location(location: SourceLocation | None, sources: dict[str, SourceUnit]) -> str:
+def _memory_location(statement: _Statement | None, line: int) -> str:
     """Link a RAM observation to valid snapshotted source.
 
     Parameters
     ----------
-    location : [SourceLocation] | None
-        Observed project line, or None for an unlinked reading.
+    statement : _Statement | None
+        Captured statement, or None for an unlinked reading.
 
-    sources : dict[str, [SourceUnit]]
-        Snapshots available for source navigation.
+    line : int
+        Physical line where the observation was recorded.
 
     Returns
     -------
@@ -2272,70 +2334,10 @@ def _memory_location(location: SourceLocation | None, sources: dict[str, SourceU
         Escaped source link or an unlinked observation label.
 
     """
-    unit = sources.get(location.source_id) if location is not None else None
-    if unit is None or location is None or not 0 < location.line <= len(unit.source.splitlines()):
-        return "No linked project line"
-    name = _source_name(unit)
-    return f'<a href="{_source_link(unit.id, location.line)}">{escape(name)}:{location.line}</a>'
+    return _statement_link(statement, line) if statement is not None else "No linked project line"
 
 
-def _memory_source(location: SourceLocation, sources: dict[str, SourceUnit]) -> str:
-    """Render the captured code line for a memory-growth measurement.
-
-    Escape snapshot text and keep missing or invalid locations unavailable.
-
-    Parameters
-    ----------
-    location : [SourceLocation]
-        One-based source line associated with the measured change.
-
-    sources : dict[str, [SourceUnit]]
-        Snapshots available for displaying the captured source text.
-
-    Returns
-    -------
-    str
-        Escaped code markup, or an em dash when no snapshot line is available.
-
-    """
-    unit = sources.get(location.source_id)
-    if unit is None or not 0 < location.line <= len(unit.source.splitlines()):
-        return "—"
-    text = unit.source.splitlines()[location.line - 1].strip()
-    return f"<code>{escape(text)}</code>"
-
-
-def _source_sort_values(
-    location: SourceLocation | None,
-    sources: dict[str, SourceUnit],
-) -> tuple[str | None, str | None]:
-    """Retrieve a location label and captured code for column sorting.
-
-    Parameters
-    ----------
-    location : [SourceLocation] | None
-        One-based project source line, when its snapshot is available.
-
-    sources : dict[str, [SourceUnit]]
-        Snapshots owning the location labels and source text.
-
-    Returns
-    -------
-    tuple[str | None, str | None]
-        Plain location and stripped source text, or unavailable values when
-        the snapshot or referenced line is missing.
-
-    """
-    unit = sources.get(location.source_id) if location is not None else None
-    if unit is None or location is None or not 0 < location.line <= len(unit.source.splitlines()):
-        return None, None
-    return (
-        f"{_source_name(unit)}:{location.line}",
-        unit.source.splitlines()[location.line - 1].strip(),
-    )
-
-
-def _memory_badges(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
+def _memory_badges(run: ProfileRun, statements: _Statements) -> str:
     """Summarize observed RAM peaks and accumulated line changes for one run.
 
     Keep missing readings distinct from zero and use each run's own samples
@@ -2346,8 +2348,8 @@ def _memory_badges(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
     run : [ProfileRun]
         Run owning the process RAM readings and accumulated line changes.
 
-    sources : dict[str, [SourceUnit]]
-        Snapshots available for linking the largest line change.
+    statements : _Statements
+        Captured source used to link the largest line change.
 
     Returns
     -------
@@ -2366,7 +2368,7 @@ def _memory_badges(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
         default=None,
     )
     change_detail = (
-        _memory_location(change.location, sources)
+        _memory_location(statements.get(change.location), change.location.line)
         if change is not None
         else "No available line changes"
     )
@@ -2386,7 +2388,7 @@ def _memory_badges(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
     )
 
 
-def _memory_timeline(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
+def _memory_timeline(run: ProfileRun, statements: _Statements) -> str:
     """Render a run's RAM timeline without combining separate processes.
 
     Parameters
@@ -2394,8 +2396,8 @@ def _memory_timeline(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
     run : [ProfileRun]
         Run containing chronological process RAM observations.
 
-    sources : dict[str, [SourceUnit]]
-        Snapshots available for point and hover navigation.
+    statements : _Statements
+        Captured source available for point and hover navigation.
 
     Returns
     -------
@@ -2415,7 +2417,7 @@ def _memory_timeline(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
     segments: list[str] = []
     segment: list[str] = []
     for index, sample in enumerate(samples):
-        location = _memory_location(sample.location, sources)
+        statement = statements.get(sample.location)
         x = 125 + 835 * sample.elapsed_ns / duration
         seconds, nanoseconds = divmod(sample.elapsed_ns, 1_000_000_000)
         elapsed = f"{seconds}.{nanoseconds:09d}".rstrip("0").rstrip(".") + " s"
@@ -2437,12 +2439,10 @@ def _memory_timeline(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
                 f'<circle class="memory-point" cx="{x:.2f}" cy="{y:.2f}" r="3">'
                 f"<title>{escape(label)}</title></circle>"
             )
-        if location.startswith("<a") and sample.location is not None:
-            unit = sources[sample.location.source_id]
-            name = _source_name(unit)
-            source_label = f"{name}:{sample.location.line}"
+        if statement is not None:
+            source_label = _statement_label(statement)
             point = (
-                f'<a href="{_source_link(sample.location.source_id, sample.location.line)}"'
+                f'<a href="{_source_link(statement.unit.id, statement.start)}"'
                 f' data-source-label="{escape(source_label, quote=True)}" tabindex="-1"'
                 f' aria-label="{escape(source_label + " · " + label, quote=True)}">{point}</a>'
             )
@@ -2497,7 +2497,7 @@ def _memory_timeline(run: ProfileRun, sources: dict[str, SourceUnit]) -> str:
     )
 
 
-def _memory_page(runs: list[ProfileRun], sources: dict[str, SourceUnit]) -> str:
+def _memory_page(runs: list[ProfileRun], statements: _Statements) -> str:
     """Render process RAM growth and a separate timeline for each run.
 
     Parameters
@@ -2505,8 +2505,8 @@ def _memory_page(runs: list[ProfileRun], sources: dict[str, SourceUnit]) -> str:
     runs : list[ProfileRun]
         Profiling scopes, including separately executed child notebooks.
 
-    sources : dict[str, [SourceUnit]]
-        Snapshot mapping used for source links.
+    statements : _Statements
+        Captured source used for links and excerpts.
 
     Returns
     -------
@@ -2526,28 +2526,31 @@ def _memory_page(runs: list[ProfileRun], sources: dict[str, SourceUnit]) -> str:
             key=lambda line: (line.ram.delta_bytes or 0) if line.ram is not None else 0,
             reverse=True,
         )
-        rows = [
-            [
-                _bytes(line.ram.delta_bytes, signed=True),
-                _bytes(line.ram.peak_bytes),
-                _memory_location(line.location, sources),
-                _memory_source(line.location, sources),
-            ]
-            for line in growth[:10]
-            if line.ram is not None and line.ram.delta_bytes is not None
-        ]
+        rows = []
+        values: list[list[str | int | None]] = []
+        for line in growth[:10]:
+            if line.ram is None:
+                continue
+            statement = statements.get(line.location)
+            rows.append(
+                [
+                    _bytes(line.ram.delta_bytes, signed=True),
+                    _bytes(line.ram.peak_bytes),
+                    _memory_location(statement, line.location.line),
+                    _statement_code(statement) if statement is not None else "—",
+                ]
+            )
+            values.append(
+                [
+                    line.ram.delta_bytes,
+                    line.ram.peak_bytes,
+                    _statement_label(statement) if statement is not None else None,
+                    statement.text.strip() if statement is not None else None,
+                ]
+            )
         heading = ""
         if len(measured_runs) > 1 or run is not runs[0]:
             heading = f"<h2>{'Main run' if run is runs[0] else escape(run.name)}</h2>"
-        values: list[list[str | int | None]] = [
-            [
-                line.ram.delta_bytes,
-                line.ram.peak_bytes,
-                *_source_sort_values(line.location, sources),
-            ]
-            for line in growth[:10]
-            if line.ram is not None and line.ram.delta_bytes is not None
-        ]
         table = _table(
             ["Mem Change", "Peak Mem", "Location", "Source"],
             rows,
@@ -2558,7 +2561,7 @@ def _memory_page(runs: list[ProfileRun], sources: dict[str, SourceUnit]) -> str:
         )
         sections.append(
             f'<section class="memory-run" id="{_key("memory-run", run.id)}">{heading}'
-            f"{_memory_badges(run, sources)}{_memory_timeline(run, sources)}"
+            f"{_memory_badges(run, statements)}{_memory_timeline(run, statements)}"
             f"<h3>Largest accumulated memory growth</h3>"
             f"{table}</section>"
         )
@@ -2663,7 +2666,7 @@ def _stat_card(label: str, value: str, *, unavailable_reason: str | None = None)
 
 def _gpu_page(
     lines: list[LineStats],
-    sources: dict[str, SourceUnit],
+    statements: _Statements,
     *,
     memory_unavailable_reason: str | None = None,
 ) -> str:
@@ -2677,8 +2680,8 @@ def _gpu_page(
     lines : list[[LineStats]]
         GPU-capable measurements with valid snapshotted source locations.
 
-    sources : dict[str, [SourceUnit]]
-        Captured project source used for escaped labels and navigation.
+    statements : _Statements
+        Captured project source used for excerpts and navigation.
 
     memory_unavailable_reason : str | None, default=None
         Recorded reason for an unavailable memory peak to show in its widget.
@@ -2694,16 +2697,16 @@ def _gpu_page(
     for line in lines:
         if line.gpu is None or (line.gpu.time_ns is None and line.gpu.peak_memory_bytes is None):
             continue
-        unit = sources[line.location.source_id]
-        label = f"{_source_name(unit)}:{line.location.line}"
-        source = unit.source.splitlines()[line.location.line - 1].strip()
+        statement = statements.get(line.location)
+        if statement is None:
+            continue
         rows.append(
             [
                 _time(line.gpu.time_ns),
                 _bytes(line.gpu.peak_memory_bytes),
                 _time(line.wall_time_ns),
-                f'<a href="{_source_link(unit.id, line.location.line)}">{escape(label)}</a>',
-                f"<code>{escape(source)}</code>",
+                _statement_link(statement, line.location.line),
+                _statement_code(statement),
             ]
         )
         values.append(
@@ -2711,8 +2714,8 @@ def _gpu_page(
                 "time": line.gpu.time_ns,
                 "gpu-memory": line.gpu.peak_memory_bytes,
                 "driver-time": line.wall_time_ns,
-                "name": label,
-                "kind": source,
+                "name": _statement_label(statement),
+                "kind": statement.text.strip(),
             }
         )
     cards = "".join(
@@ -2803,7 +2806,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
     # Presentation copies retain identities for attribution and exact links.
     del root
     sources = _display_sources(list(result.sources.values()))
-    display_sources = {unit.id: unit for unit in sources}
+    statements = _Statements({unit.id: unit for unit in sources})
     source_names = {unit.id: unit.path for unit in sources}
     source_groups = _source_groups(sources)
     has_notebooks = any(unit.kind == SourceKind.NOTEBOOK for unit in sources) or len(runs) > 1
@@ -2860,32 +2863,33 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
     hot_values = []
 
     for line in slowest:
-        unit = result.sources.get(line.location.source_id)
-        source_line = ""
-
-        if unit and 0 < line.location.line <= len(unit.source.splitlines()):
-            source_line = unit.source.splitlines()[line.location.line - 1].strip()
-
-        filename = source_names.get(line.location.source_id, line.location.source_id)
-        label = f"{filename}:{line.location.line}"
+        statement = statements.get(line.location)
+        if statement is not None:
+            label = _statement_label(statement)
+            link = _statement_link(statement, line.location.line)
+            source = _statement_code(statement) + _ai_button(
+                statement.unit, statement.start, statement.end
+            )
+        else:
+            filename = source_names.get(line.location.source_id, line.location.source_id)
+            label = f"{filename}:{line.location.line}"
+            link = escape(label)
+            source = ""
         hot_rows.append(
             [
                 _time(line.wall_time_ns),
-                (
-                    f'<a href="{_source_link(line.location.source_id, line.location.line)}'
-                    f'">{escape(label)}</a>'
-                ),
+                link,
                 *([_count(line.samples)] if sampled else []),
-                f"<code>{escape(source_line)}</code>"
-                + (
-                    _ai_button(unit, line.location.line)
-                    if unit and 0 < line.location.line <= len(unit.source.splitlines())
-                    else ""
-                ),
+                source,
             ]
         )
         hot_values.append(
-            [line.wall_time_ns, label, *([line.samples] if sampled else []), source_line]
+            [
+                line.wall_time_ns,
+                label,
+                *([line.samples] if sampled else []),
+                statement.text.strip() if statement is not None else None,
+            ]
         )
 
     function_rows = [
@@ -2945,12 +2949,12 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
     ]
     has_memory = any(run.memory_samples for run in runs)
     if has_memory:
-        pages.append(_memory_page(runs, display_sources))
+        pages.append(_memory_page(runs, statements))
     if has_gpu:
         pages.append(
             _gpu_page(
                 gpu_lines,
-                display_sources,
+                statements,
                 memory_unavailable_reason=_gpu_memory_reason(gpu_lines, result.warnings),
             )
         )
@@ -3080,7 +3084,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
         operator_table = _spark_cost_table(
             "Most expensive operators",
             ["Operation", "Action / source", "Operator time", "Peak memory", "Disk spill"],
-            _spark_operator_rows(executions, display_sources, context=True),
+            _spark_operator_rows(executions, statements, context=True),
             numeric_columns=(2, 3, 4),
             css="spark-operators",
             show_title=False,
@@ -3091,14 +3095,14 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
             '<p class="intro">Compare captured actions and their largest reported operator costs.'
             "</p>"
             f"{_spark_summary(executions)}"
-            f"{_spark_action_table(executions, display_sources)}"
+            f"{_spark_action_table(executions, statements)}"
             f'<details class="execution-details">'
             f"<summary>All operator costs</summary>"
             f"{operator_table}</details></section>"
         )
 
     for execution in executions:
-        trigger = _spark_trigger(execution.location, display_sources)
+        trigger = _spark_trigger(statements.get(execution.location))
         plan_views = []
         plan_buttons = []
 
@@ -3192,7 +3196,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
         operator_table = _spark_cost_table(
             "Most expensive operators",
             ["Operation", "Operator time", "Peak memory", "Disk spill"],
-            _spark_operator_rows([execution], display_sources),
+            _spark_operator_rows([execution], statements),
             numeric_columns=(1, 2, 3),
             css="spark-operators",
             show_title=False,

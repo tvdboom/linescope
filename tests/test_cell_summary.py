@@ -632,9 +632,9 @@ def test_compact_collapses_source_gaps_without_adding_table_rows(blank_count: in
 
 
 @pytest.mark.parametrize(
-    ("text", "visible"),
+    ("text", "visible", "multiline"),
     [
-        ('"""Module docs.\n\nText.\n"""\n# comment\nanswer = 42  # keep\n', [6]),
+        ('"""Module docs.\n\nText.\n"""\n# comment\nanswer = 42  # keep\n', [6], {}),
         (
             (
                 'class Example:\n    """Class docs."""\n    async def read(self):\n'
@@ -643,18 +643,35 @@ def test_compact_collapses_source_gaps_without_adding_table_rows(blank_count: in
                 "            return 42\n        return nested()\n"
             ),
             [1, 3, 8, 10, 11],
+            {},
         ),
-        ('payload = """Data.\n# data\n\nmore data\n"""\nlabel = "# text"\n', [1, 2, 4, 5, 6]),
-        ('def café(): """Function docs."""; return 42\nclass Small: """Class docs."""\n', [1, 2]),
-        ('"""Module docs.\nDetails.\n"""; answer = 42\n', [3]),
-        ("(\n    'Module docs.'\n    'More docs.'\n)\nanswer = 42\n", [5]),
-        ('answer = 42\n"""A runtime string expression."""\n', [1, 2]),
-        ("values = [\n    # comment\n    42,  # keep\n]\n\n", [1, 3, 4]),
-        ("# comment\nanswer = (\n", [2]),
-        ('%time answer = 42\n"""Module docs."""\n# comment\nanswer += 1\n', [1, 4]),
+        (
+            'payload = """Data.\n# data\n\nmore data\n"""\nlabel = "# text"\n',
+            [1, 2, 4, 5, 6],
+            {1: (1, 5), 2: (1, 5), 4: (1, 5), 5: (1, 5)},
+        ),
+        (
+            'def café(): """Function docs."""; return 42\nclass Small: """Class docs."""\n',
+            [1, 2],
+            {},
+        ),
+        ('"""Module docs.\nDetails.\n"""; answer = 42\n', [3], {}),
+        ("(\n    'Module docs.'\n    'More docs.'\n)\nanswer = 42\n", [5], {}),
+        ('answer = 42\n"""A runtime string expression."""\n', [1, 2], {}),
+        (
+            "values = [\n    # comment\n    42,  # keep\n]\n\n",
+            [1, 3, 4],
+            {1: (1, 4), 3: (1, 4), 4: (1, 4)},
+        ),
+        ("# comment\nanswer = (\n", [2], {}),
+        ('%time answer = 42\n"""Module docs."""\n# comment\nanswer += 1\n', [1, 4], {}),
     ],
 )
-def test_compact_hides_blank_comment_and_docstring_rows(text: str, visible: list[int]):
+def test_compact_hides_blank_comment_and_docstring_rows(
+    text: str,
+    visible: list[int],
+    multiline: dict[int, tuple[int, int]],
+):
     """Filter documentation without dropping code, data, or original numbers.
 
     Keep observed hidden lines out of fallback rows and retain the complete
@@ -668,6 +685,9 @@ def test_compact_hides_blank_comment_and_docstring_rows(text: str, visible: list
 
     visible : list[int]
         Original one-based line numbers containing visible source.
+
+    multiline : dict[int, tuple[int, int]]
+        Inclusive statement ranges for measured continuation lines.
 
     """
     cell = SourceUnit("cell", "cell", text, kind=SourceKind.NOTEBOOK)
@@ -686,9 +706,13 @@ def test_compact_hides_blank_comment_and_docstring_rows(text: str, visible: list
     rows = (
         ReportDOM(render_cell_summary(result, cell=cell)).root.find_all("tbody")[0].find_all("tr")
     )
-    assert [int(row.find_all("td")[0].text()) for row in rows] == visible
+    assert [int(row.attributes["data-line"]) for row in rows] == visible
+    ranges = [multiline.get(number, (number, number)) for number in visible]
+    assert [row.find_all("td")[0].text() for row in rows] == [
+        f"{start}-{end}" if start < end else str(start) for start, end in ranges
+    ]
     assert [row.find_all("code")[0].text() for row in rows] == [
-        text.splitlines()[number - 1] for number in visible
+        "\n".join(text.splitlines()[start - 1 : end]) for start, end in ranges
     ]
     assert all(row.find_all("td")[2].text() == "0" for row in rows)
     assert "Unavailable" not in "".join(row.text() for row in rows)

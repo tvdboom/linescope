@@ -7,6 +7,7 @@ Description: Request suggestions from explicitly configured local agents.
 
 from __future__ import annotations
 
+from contextlib import suppress
 from enum import StrEnum
 from math import isfinite
 import os
@@ -18,6 +19,8 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Event
 import time
+
+import psutil
 
 _CREDENTIAL_VARIABLES = {
     "OPENAI_API_KEY",
@@ -158,15 +161,21 @@ def _agent_executable(command: tuple[str, ...]) -> str | None:
 def _stop_process(process: subprocess.Popen[bytes]):
     """Terminate the owned process tree after a timeout or interrupted request.
 
+    Wait for Windows descendants to release inherited prompt and reply files
+    before the caller cleans up the working directory.
+
     Parameters
     ----------
     process : subprocess.Popen
         Child started in its own process group by this module.
 
     """
+    descendants = []
     if os.name == "nt":
         if process.poll() is not None:
             return
+        with suppress(psutil.NoSuchProcess):
+            descendants = psutil.Process(process.pid).children(recursive=True)
         # Windows has no killpg; taskkill addresses this owned PID only.
         subprocess.run(
             ["taskkill", "/PID", str(process.pid), "/T", "/F"],
@@ -183,6 +192,8 @@ def _stop_process(process: subprocess.Popen[bytes]):
     if process.poll() is None:
         process.kill()
     process.wait()
+    if descendants:
+        psutil.wait_procs(descendants, timeout=5)
 
 
 def request_agent_suggestion(
