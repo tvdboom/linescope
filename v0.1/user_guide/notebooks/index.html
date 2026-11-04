@@ -984,6 +984,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3020,163 +3048,106 @@
 
 
 <h1 id="notebooks">Notebooks</h1>
-<p>LineScope captures executed notebook cells as source snapshots and connects them
-to the same report as imported project code. Use the extension for one cell or
-the start/stop API for a notebook-wide session. Trace is the default backend;
-select another backend explicitly when you want sampling.</p>
 <h2 id="jupyter-notebooks">Jupyter notebooks</h2>
-<p>Install the <code>notebook</code> extra and load the extension:</p>
+<p>Install <code>linescope[notebook]</code> in the kernel's environment, then load the
+extension:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="n">load_ext</span> <span class="n">linescope</span>
 </code></pre></div>
 <h3 id="profile-one-cell">Profile one cell</h3>
-<div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%%</span><span class="n">profile</span> <span class="o">--</span><span class="n">backend</span> <span class="n">trace</span>
+<div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%%</span><span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">100_000</span><span class="p">))</span>
-<span class="linenos" data-linenos="4 "></span><span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="n">value</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="n">value</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100_000</span><span class="p">))</span>
 </code></pre></div>
-<p>The report displays inside the notebook after the cell finishes. The whole
-input is captured as a virtual source unit; it remains
-reproducible if the cell is later edited.</p>
+<p>The report displays inline when the cell finishes.</p>
 <h3 id="profile-several-cells">Profile several cells</h3>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"end"</span><span class="p">)</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">display</span><span class="o">=</span><span class="s2">"end"</span><span class="p">)</span>
 </code></pre></div>
-<p>Run the cells you want to investigate, then finish in another cell:</p>
+<p>Run your cells, then stop in another cell:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">profile</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
-<span class="linenos" data-linenos="2 "></span><span class="n">result</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">result</span>
 </code></pre></div>
-<p><code>profile.stop()</code> and <code>session.stop()</code> return None, so neither call needs an
-<code>_ =</code> assignment to suppress notebook output. Use <code>profile.result</code> or
-<code>session.result</code> to inspect the complete result programmatically. The default
-generates one full report at stop. <code>display="cell"</code> requests live updates of the
-full cumulative report; <code>display="none"</code> keeps the session headless for later
-<code>session.save("notebook.html")</code>.</p>
-<p>Full reports display inside the notebook automatically. Choose a browser with
-<code>session.show(inline=False)</code> when showing a report explicitly. The <code>inline</code>
-option belongs only to <code>show()</code>, not <code>profile.start()</code> or configuration.
-Repeated live rendering has a cost; see
-<a href="../backends/#performance">backend performance</a>.</p>
-<p>Cell source is attached to stable notebook identifiers. Links into imported
-project functions use the same symbol resolution as Python files. Notebook
-function definitions that are available to the session can also be represented
-as virtual source snapshots.</p>
-<p>Reports show only the notebook filename and extension, without its directory,
-throughout Files, Functions, Memory, and source views. The full captured path
-still identifies each notebook and its source links. If frontend metadata is
-unavailable, LineScope checks local Jupyter sessions for the active kernel or
-the input notebook of its owning nbconvert process. Unavailable or ambiguous
-notebook identities keep the <code>interactive</code> label. Reports number captured cells
-from <strong>Cell 1</strong> in capture order within each notebook, independently of kernel
-execution counts or frontend IDs. Revised snapshots retain the same cell
-number. Source tables place code in the final column; select <strong>Source</strong> after
-sorting by a metric to restore line order within each cell.</p>
+<table>
+<thead>
+<tr>
+<th>Display mode</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>end</code></td>
+<td>One report at stop; the default</td>
+</tr>
+<tr>
+<td><code>cell</code></td>
+<td>A cumulative report after each cell</td>
+</tr>
+<tr>
+<td><code>cell-summary</code></td>
+<td>Each cell's own compact summary</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>No automatic display</td>
+</tr>
+</tbody>
+</table>
+<p>Save with <code>session.save("notebook.html")</code>. Use <code>session.show(inline=False)</code> to
+open a browser; <code>inline</code> is an option of <code>show()</code>, not session configuration.</p>
+<p>Reports keep executed cells in notebook order. Earlier definition cells appear
+when their code runs during collection. Cell positions count from one, including
+markdown cells. Save notebook edits before profiling so positions can be found.
+Ambiguous positions use execution numbers or cell IDs; unknown notebooks use
+<code>interactive</code>.</p>
+<p>Rerunning unchanged source accumulates its measurements. Edited cells keep
+separate source versions with their own line links.</p>
 <h3 id="debug-cell-by-cell">Debug cell by cell</h3>
-<p>Use compact summaries to inspect each cell as you run it:</p>
-<div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
-<span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"cell-summary"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">display</span><span class="o">=</span><span class="s2">"cell-summary"</span><span class="p">)</span>
 </code></pre></div>
-<p>Each cell gets a compact table in source order, including lines with zero
-samples. Blank lines, docstrings, and comment-only rows are omitted. A thicker
-divider marks gaps; hover over the next line number for the omitted count.
-Original line numbers are preserved. Called project source snapshots also
-appear, with red shading for measured time hotspots. The full report retains
-complete source.
-The narrow, unnamed first column contains line numbers, followed by Time and
-the other metrics, with complete source text in the final column. The table
-fits its content and keeps source lines unwrapped; narrow outputs scroll
-horizontally. Hover over a line number to see the path of called project code.
-Click a metric column's arrow to sort its values; click again to reverse the
-order. Unknown measurements stay last. Click Source to sort by original line
-order, ascending by default. Source-gap dividers return with that order. Sorting
-works in trusted notebook HTML outputs and stays local to each cell table.
-Compact summaries always display inside the notebook. Timings and hits belong
-to that execution, including project
-functions called from earlier cells or imported modules.
-Rerunning a cell shows its new measurements, while the session retains all runs
-for the full report. Failed cells show the available results and leave profiling
-active so you can fix the cell and continue.</p>
-<p>The summary contains only the table. Elapsed time, execution outcomes, and
-collection diagnostics remain available in the full report and result object.
-Cells without line measurements still show their captured source.</p>
-<p>Sampling backends show samples when available. Short cells may have no sampled
-line measurements. Known zero counts appear as <code>0</code>; unknown metrics stay
-unavailable and appear as <code>—</code>. With <code>memory=True</code>, the
-summary shows observed RAM changes and net retained Python allocation changes
-separately. Freed allocations remain attributed to their original source line;
-cumulative memory peaks cannot describe an individual cell's peak.</p>
-<p>Finish collection when you are done:</p>
+<p>Summaries omit blank lines, comments, and docstrings while keeping original line
+numbers. The full report keeps complete source. Column sorting requires trusted
+notebook HTML output.</p>
+<p>Reruns show new measurements and retain earlier runs in the cumulative report.
+A failed cell leaves profiling active. To finish and show the full report:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">profile</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
-<span class="linenos" data-linenos="2 "></span><span class="n">result</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">result</span>
+<span class="linenos" data-linenos="2 "></span><span class="n">session</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="n">inline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
-<p>Compact mode does not automatically display a full report at stop. Open or save
-the complete cumulative report explicitly:</p>
-<div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">session</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="n">inline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># Display the full overview in this cell.</span>
-<span class="linenos" data-linenos="2 "></span><span class="n">report_path</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"notebook.html"</span><span class="p">)</span>
-</code></pre></div>
-<p><code>show()</code> returns None, so the cell displays only the report. Use
-<code>session.html()</code> to retrieve the HTML string, or <code>session.show(inline=False)</code>
-to open a browser tab.</p>
-<p>For a single cell, use <code>%%profile --backend trace --display cell-summary</code>.
-Live summaries take collector snapshots before and after each cell, so they add
-overhead, especially with allocation tracking enabled.</p>
-<p>Download <a href="../../examples/notebooks/notebook_example/">Quick Start</a>
-for a complete local walkthrough with cell summaries and a report shown at
-the end.</p>
+<p>Compact mode does not show a full report automatically. Live modes add overhead,
+especially with memory tracking. See the
+<a href="../../examples/notebooks/notebook_example/">Quick Start notebook</a>.</p>
 <h2 id="databricks">Databricks</h2>
-<p>Install <code>linescope</code> as a cluster library so it is available in child notebooks
-too, then load the IPython extension and use the cell magic or explicit
-start/stop API. LineScope uses the runtime's existing PySpark and Databricks SDK
-without installing either library. Enable Spark observation with <code>spark=True</code>
-or the cell magic's <code>--spark</code> flag.</p>
-<p><a href="https://docs.databricks.com/aws/en/release-notes/runtime/16.4lts">Databricks Runtime 16.4 LTS</a> includes Apache Spark 3.5.2,
-which meets LineScope's PySpark 3.5 minimum. Later PySpark releases are accepted
-without an upper version cap. Runtime permissions still determine which
-execution plans and metrics are accessible.</p>
+<p>Install LineScope as a cluster library so child notebooks can import it. Use
+the same cell magic and start/stop API. Spark observation needs the runtime's
+PySpark 3.5 or later and <code>spark=True</code> or <code>--spark</code>.</p>
 <h3 id="workspace-source">Workspace source</h3>
-<p>Notebook adapters preserve a workspace path when the runtime exposes it.
-Otherwise, a stable virtual notebook identifier is used. Source is captured from
-executed cells instead of assuming that a workspace notebook is a normal Python
-file.</p>
+<p>Captured cells keep their workspace path when available, or a stable virtual
+notebook ID otherwise.</p>
 <h3 id="inline-run">Inline <code>%run</code></h3>
-<p>Databricks <code>%run ./common</code> executes another notebook within the current notebook
-environment. LineScope records resolvable notebook references and captured
-source when the environment exposes it. Later calls can link to definitions from
-that source. Paths with no accessible source remain references; LineScope does
-not invent the child notebook's code. Capture uses source exposed by the running
-shell; LineScope does not fetch remote notebook source.</p>
+<p><code>%run ./common</code> executes in the current environment. LineScope records source
+and references exposed by the shell. Inaccessible source remains a reference;
+it is not fetched remotely.</p>
 <h3 id="dbutilsnotebookrun"><code>dbutils.notebook.run</code></h3>
-<p>Calls made while profiling automatically include the child notebook's source
-and, for Python notebooks, independently collected line measurements in the
-parent HTML. No profiler cells or manual result merging are required in the
-original child notebook. Nested child calls follow the same collection path.</p>
-<p>LineScope exports all child cells, creates a temporary sibling notebook with
-profiler startup and cleanup cells, and runs that copy with the original
-arguments. The child writes a JSON profile to a reserved workspace file. The
-parent merges it and deletes both temporary objects after success or failure.
-<code>dbutils.notebook.exit</code> keeps its original value; a failed cell finalizes the
-available child measurements. The child uses the parent's backend and metric
-options, and its report source keeps the original notebook path.</p>
-<p>Automatic collection uses the Databricks SDK's runtime authentication and needs
-permission to export the original notebook and create/delete objects in its
-folder. Relative calls keep their original folder. The running notebook's
-context API exposes the temporary copy's path, and inserted cells change cell
-positions. Use <code>child_notebooks=False</code> for workloads that depend on those
-values.
-Kernel restarts, hard termination, and unavailable child libraries can prevent
-profile finalization. Non-Python notebooks include source with unknown line
-measurements. Reports record collection and cleanup limitations as warnings.</p>
-<p>If preparation is unavailable, the original notebook runs once and any captured
-source remains readable. Parent wait time is kept separate from child line
-measurements. Argument values, return content, and exception messages are
-omitted from invocation metadata; reports still contain the user's source
-snapshots.</p>
-<p>Use <code>profile.start(child_notebooks=False)</code> to retain parent-side observation
-only. Profiles collected through a separate deployment or artifact store can
-also be merged through the notebook correlation interfaces.</p>
-<p>Use the manual <a href="../../development/#databricks-checks">Databricks checks</a> to
-validate your runtime's supported hooks.</p>
+<p>Python child notebooks are profiled automatically and merged into the parent
+report, including nested calls. This requires SDK authentication and permission
+to export the notebook and create/delete objects in its folder.</p>
+<p>LineScope runs a temporary sibling copy with profiling cells. The copy inherits
+the parent's backend and metric options, receives the original arguments, and
+keeps report links to the original source. Temporary notebooks and result files
+are removed after success or failure. <code>dbutils.notebook.exit</code> keeps its return
+value.</p>
+<p>The copy has a different context API path and cell positions. For code that
+depends on those values, disable child collection:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">child_notebooks</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+<p>If preparation fails, the original notebook runs once. Available source is
+still included; non-Python notebooks have no line measurements. Hard termination
+can prevent finalization or cleanup. Check report warnings for limitations.</p>
+<p>Parent wait time and child measurements stay separate. Argument values, return
+content, and exception messages are excluded from invocation metadata. Source
+snapshots may still contain private data.</p>
+<p>See <a href="../../development/#databricks-checks">Databricks checks</a> for runtime
+testing.</p>
 
 
 

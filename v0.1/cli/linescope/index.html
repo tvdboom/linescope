@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://tvdboom.github.io/linescope/v0.1/cli/linescope/">
       
       
-        <link rel="prev" href="../../user_guide/reports/">
+        <link rel="prev" href="../../user_guide/ai/">
       
       
         <link rel="next" href="../../api/profiling/profile/">
@@ -819,6 +819,34 @@
     
   
     Reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
   
 
     
@@ -2847,11 +2875,10 @@
 <div class='sign'><em>command</em> <strong style='color:#0f766e'>linescope</strong><span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/cli.py#L22>[source]</a></span></div>
 
 <p>Profile your Python source, line by line.</p>
-<p>Place LineScope options before the script path or <code>-m MODULE</code>; subsequent
-arguments are passed to the target. Reports also finalize on workload
-errors. Open the HTML report in a new browser tab by default. Use
-<code>--display none -o report.html</code> for headless collection.
-Unspecified options follow the project configuration and API defaults.</p>
+<p>Put profiler options before the target; subsequent arguments go to it.
+Reports retain measurements after workload errors. Use
+<code>--display none -o report.html</code> to save without opening a browser.
+Unspecified flags use project settings and API defaults.</p>
 <table class="table_params">
 <tr>
 <td class="td_title"><strong>Parameters</strong></td>
@@ -2859,8 +2886,7 @@ Unspecified options follow the project configuration and API defaults.</p>
 <p><a -b="-b" href="" id="linescope---backend,"></a>
 <strong>--backend, -b : str | None, default=None</strong><br></p>
 <div class="param">
-<p>Collector name. Default to Trace on every supported Python version.
-Registered custom backend names are also accepted.</p>
+<p>Built-in or registered collector. Defaults to Trace.</p>
 </div>
 <p><a -i="-i" href="" id="linescope---include,"></a>
 <strong>--include, -i : tuple[str, ...], default=()</strong><br></p>
@@ -2887,15 +2913,13 @@ Python profiling without GPU measurements.</p>
 <p><a href="" id="linescope---sample-rate"></a>
 <strong>--sample-rate : int | None, default=None</strong><br></p>
 <div class="param">
-<p>Target samples per second for Scalene or Tachyon. Use the backend
-default when omitted. Trace ignores this setting.
-The achieved rate can differ depending on operating-system timer
-resolution and scheduling settings.</p>
+<p>Target samples per second for Scalene or Tachyon; default: 1000.
+Trace ignores this setting. The achieved rate can vary.</p>
 </div>
 <p><a href="" id="linescope---spark/--no-spark"></a>
 <strong>--spark/--no-spark : bool | None, default=None</strong><br></p>
 <div class="param">
-<p>Enable or disable lazy Spark action observation. Enabled by default.</p>
+<p>Observe existing Spark actions. Disabled by default; requires PySpark.</p>
 </div>
 <p><a href="" id="linescope---notebooks/--no-notebooks"></a>
 <strong>--notebooks/--no-notebooks : bool | None, default=None</strong><br></p>
@@ -2922,6 +2946,38 @@ resolution and scheduling settings.</p>
 <div class="param">
 <p>Execute the target as an importable module instead of a script.</p>
 </div>
+<p><a href="" id="linescope---serve"></a>
+<strong>--serve : pathlib.Path | None, default=None</strong><br></p>
+<div class="param">
+<p>Serve an existing report on loopback for optional AI suggestions.</p>
+</div>
+<p><a href="" id="linescope---port"></a>
+<strong>--port : int, default=0</strong><br></p>
+<div class="param">
+<p>Local viewer port. Zero selects an available port automatically.</p>
+</div>
+<p><a href="" id="linescope---open-browser/--no-open-browser"></a>
+<strong>--open-browser/--no-open-browser : bool, default=True</strong><br></p>
+<div class="param">
+<p>Open the viewer URL automatically when serving a report.</p>
+</div>
+<p><a href="" id="linescope---ai-agent"></a>
+<strong>--ai-agent : str | None, default=None</strong><br></p>
+<div class="param">
+<p>Use the installed <code>codex</code>, <code>claude</code>, or <code>copilot</code> command. Existing
+authentication works when no request-specific key is supplied.</p>
+</div>
+<p><a href="" id="linescope---ai-command"></a>
+<strong>--ai-command : str | None, default=None</strong><br></p>
+<div class="param">
+<p>Custom native executable reading a prompt from stdin and writing its
+suggestion to stdout. The executable owns its permission policy.</p>
+</div>
+<p><a href="" id="linescope---ai-arg"></a>
+<strong>--ai-arg : tuple[str, ...], default=()</strong><br></p>
+<div class="param">
+<p>Literal arguments for a custom executable, without shell expansion.</p>
+</div>
 <p><a href="" id="linescope-target"></a>
 <strong>target : tuple[str, ...]</strong><br></p>
 <div class="param">
@@ -2937,6 +2993,7 @@ resolution and scheduling settings.</p>
 <span class="linenos" data-linenos="3 "></span><span class="go">linescope --backend scalene --gpu application.py</span>
 <span class="linenos" data-linenos="4 "></span><span class="go">linescope --backend trace -m application.worker --rows 50000</span>
 <span class="linenos" data-linenos="5 "></span><span class="go">linescope --backend trace --display none -o report.html application.py</span>
+<span class="linenos" data-linenos="6 "></span><span class="go">linescope --serve report.html --ai-agent codex</span>
 </code></pre></div>
 
 
@@ -2976,7 +3033,7 @@ resolution and scheduling settings.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../../user_guide/reports/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Reports">
+          <a href="../../user_guide/ai/" class="md-footer__link md-footer__link--prev" aria-label="Previous: AI suggestions">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2986,7 +3043,7 @@ resolution and scheduling settings.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Reports
+                AI suggestions
               </div>
             </div>
           </a>

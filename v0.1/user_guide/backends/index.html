@@ -1039,6 +1039,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3130,33 +3158,28 @@
 
 
 <h1 id="backends">Backends</h1>
-<hr />
-<p>The backend determines how line time is collected, which metrics are available,
-and how much instrumentation affects the workload. Choose it with <code>backend=...</code>
-in the Python API or <code>--backend</code> on the CLI.</p>
+<p>Choose a collector with <code>backend=...</code> or <code>--backend</code>. Trace is the default.</p>
 <h2 id="choose-a-backend">Choose a backend</h2>
-<p>Compare the features of LineScope's built-in adapters below. ✓ means supported;
-✗ means unavailable.</p>
 <table>
 <thead>
 <tr>
 <th>Feature</th>
-<th style="text-align: center;">Scalene</th>
 <th style="text-align: center;">Trace</th>
+<th style="text-align: center;">Scalene</th>
 <th style="text-align: center;">Tachyon</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Python versions</td>
-<td style="text-align: center;">3.11–3.14</td>
 <td style="text-align: center;">3.11–3.15</td>
+<td style="text-align: center;">3.11–3.14</td>
 <td style="text-align: center;">3.15</td>
 </tr>
 <tr>
 <td>Collection</td>
-<td style="text-align: center;">Sampling</td>
 <td style="text-align: center;">Tracing</td>
+<td style="text-align: center;">Sampling</td>
 <td style="text-align: center;">External sampling</td>
 </tr>
 <tr>
@@ -3166,299 +3189,133 @@ in the Python API or <code>--backend</code> on the CLI.</p>
 <td style="text-align: center;">✓</td>
 </tr>
 <tr>
-<td>Recorded line hits</td>
-<td style="text-align: center;">✗</td>
+<td>Hits, calls, and per-call averages</td>
 <td style="text-align: center;">✓</td>
+<td style="text-align: center;">✗</td>
 <td style="text-align: center;">✗</td>
 </tr>
 <tr>
-<td>Recorded function calls</td>
+<td>Sample counts</td>
 <td style="text-align: center;">✗</td>
 <td style="text-align: center;">✓</td>
-<td style="text-align: center;">✗</td>
-</tr>
-<tr>
-<td>Per-hit average time</td>
-<td style="text-align: center;">✗</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✗</td>
-</tr>
-<tr>
-<td>Observed sample counts</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✗</td>
 <td style="text-align: center;">✓</td>
 </tr>
 <tr>
-<td>Retained Python allocation delta</td>
+<td>Retained Python allocation changes</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 </tr>
 <tr>
-<td>Per-line Python allocation peak</td>
-<td style="text-align: center;">✗</td>
-<td style="text-align: center;">✗</td>
-<td style="text-align: center;">✗</td>
-</tr>
-<tr>
-<td>Process RAM, changes, observed peak</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td>Process RAM timeline</td>
+<td>Process RAM and timeline</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 </tr>
 <tr>
 <td>GPU time and memory</td>
-<td style="text-align: center;">✓</td>
 <td style="text-align: center;">✗</td>
+<td style="text-align: center;">✓</td>
 <td style="text-align: center;">✗</td>
 </tr>
 <tr>
-<td>Native/library cost on project lines</td>
+<td>Library cost attributed to project lines</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 </tr>
 <tr>
 <td>Multiple Python threads</td>
+<td style="text-align: center;">✗</td>
 <td style="text-align: center;">✓</td>
-<td style="text-align: center;">✗</td>
-<td style="text-align: center;">✗</td>
-</tr>
-<tr>
-<td>Automatic worker-process profiling</td>
-<td style="text-align: center;">✗</td>
-<td style="text-align: center;">✗</td>
 <td style="text-align: center;">✗</td>
 </tr>
 <tr>
 <td>Configurable sampling rate</td>
-<td style="text-align: center;">✓</td>
 <td style="text-align: center;">✗</td>
 <td style="text-align: center;">✓</td>
-</tr>
-<tr>
-<td>Best suited to</td>
-<td style="text-align: center;">Bottleneck searches</td>
-<td style="text-align: center;">Small runs and tests</td>
-<td style="text-align: center;">3.15 sampling</td>
+<td style="text-align: center;">✓</td>
 </tr>
 </tbody>
 </table>
-<p>Enable the shared memory collector with <code>memory=True</code> on any built-in backend.
-GPU collection uses <code>gpu=True</code> with Scalene and requires a supported platform
-and device. See <a href="#memory">memory</a> and <a href="../gpu/">GPU</a> for their scope. The thread
-coverage row describes timing and execution counts; memory covers the profiled
-process. Custom backend features depend on their declared <a class="autorefs autorefs-internal" href="../../api/model/measurements/backendcapabilities/#backendcapabilities">BackendCapabilities</a>.</p>
-<p>Choose Scalene for representative workloads or GPU investigations. Choose Trace
-for short investigations, recorded execution counts, and deterministic tests.
-Choose Tachyon for sampling on Python 3.15.
-Sampling can miss brief operations; Trace's wall intervals include tracing
-overhead. See <a href="#performance">performance</a> for the tradeoffs.</p>
-<p>Trace is the default on every supported Python version (3.11–3.15).
-Scalene is available through <code>linescope[scalene]</code> or <code>linescope[full]</code> on
-Python 3.11–3.14. Collectors must be supported by the runtime; an unavailable
-collector fails explicitly instead of
-silently changing backends. See <a href="../gpu/">GPU</a> for device collection support.</p>
+<p>Enable memory with <code>memory=True</code>; GPU collection requires Scalene and
+<code>gpu=True</code>.</p>
 <h2 id="scalene">Scalene</h2>
-<p><code>backend="scalene"</code> selects the sampling collector on Python 3.11–3.14.
-Install it with <code>uv pip install "linescope[scalene]"</code>.
-It collects line time and optional driver memory or GPU metrics. Sampling can
-miss short lines; hits and averages remain unavailable. Native and library work
-stays on the nearest project line. See <a href="#memory">memory</a> and <a href="../gpu/">GPU</a> for
-optional collection.</p>
+<p>Install <code>linescope[scalene]</code> and select <code>backend="scalene"</code>.
+Scalene samples Python threads and attributes library work to the calling
+project line. It also supports <a href="../gpu/">GPU metrics</a>. Short operations may
+receive no samples; exact hit and call counts are unavailable.</p>
 <h2 id="trace">Trace</h2>
-<p><code>backend="trace"</code> uses Python's built-in tracing hooks on Python 3.11–3.15. It
-records current-thread line events, hit counts and wall intervals, making it
-useful for small investigations, tests and portable environments. Tracing adds
-overhead and shares hooks with debuggers. Enable <code>memory=True</code> for process RAM
-and retained Python allocation changes; no native preload is needed. Python
-allocation peaks and GPU measurements are unavailable. Requesting <code>gpu=True</code>
-emits a <code>RuntimeWarning</code> and records it in <code>session.result.warnings</code> while
-Python profiling continues. Select <code>backend="scalene"</code> to collect supported GPU
-measurements.</p>
+<p>Select <code>backend="trace"</code> for line events and execution counts in the starting
+thread. Tracing adds overhead, especially in tight loops, and shares hooks with
+debuggers. GPU requests warn and continue without device metrics.</p>
 <h2 id="tachyon">Tachyon</h2>
-<p><code>backend="tachyon"</code> uses Python 3.15's <code>profiling.sampling</code> stack sampler in a
-separate collector process. It estimates line time from samples and attributes
-third-party frames to their nearest project caller. Python 3.15 defaults to
-Trace; select Tachyon explicitly for sampling. Tachyon supplies no line hit
-counts or GPU measurements. <code>memory=True</code> adds the shared memory collector.
-Operating-system restrictions on reading
-process memory can prevent attachment; failures provide diagnostics instead of
-changing backends.</p>
+<p>Select <code>backend="tachyon"</code> on Python 3.15 to use <code>profiling.sampling</code> without
+an extra dependency. A separate collector samples the starting thread.
+Process-access restrictions can prevent attachment. Hit counts and GPU metrics
+are unavailable.</p>
 <h2 id="profiling-scope">Profiling scope</h2>
-<p>The source boundary (<code>root</code>, <code>include</code>, and <code>exclude</code>) selects project files for
-collection and display. It does not attach the profiler to additional worker
-processes.</p>
-<table>
-<thead>
-<tr>
-<th>Backend</th>
-<th>Python thread coverage</th>
-<th>Separate worker processes</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Scalene</td>
-<td>Samples threads in the profiled process</td>
-<td>Not collected</td>
-</tr>
-<tr>
-<td>Trace</td>
-<td>Thread that starts the session</td>
-<td>Not collected</td>
-</tr>
-<tr>
-<td>Tachyon</td>
-<td>Thread that starts the session</td>
-<td>Not collected</td>
-</tr>
-<tr>
-<td>Custom</td>
-<td>Defined by the registered backend</td>
-<td>Defined by that backend</td>
-</tr>
-</tbody>
-</table>
-<p>Scalene attributes native library work to the relevant project caller where
-available. Its line estimates are not individual worker CPU counters. Trace and
-Tachyon can show time waiting for a thread or process pool on the calling line,
-even though those workers' Python lines are outside their collection scope.</p>
-<p>Elapsed wall time describes the session's duration. It includes waits inside the
-session, but does not represent the sum of CPU time consumed by every worker.
-For example, if four processes run concurrently while the parent waits five
-seconds for results, the parent can show about five seconds of waiting without
-reporting each process's work. Worker activity can continue after collection if
-the application does not wait for it before leaving the session.</p>
-<p>In Spark, the profiled Python process is the driver. Executor JVMs and Python
-UDF workers contribute only the separate <a href="../spark/#worker-scope-and-overall-time">Spark runtime
-metrics</a> that Spark exposes. GPU kernels
-also have <a href="../gpu/">separate measurements</a>; synchronizing within the session
-keeps queued device work inside the observation period.</p>
+<p><code>root</code>, <code>include</code>, and <code>exclude</code> select source files. Separate worker processes
+are not profiled. A calling line can include the wait for workers; keep their
+completion inside the session to measure it. Elapsed time is wall time, not
+summed worker CPU time.</p>
+<p>Spark profiling covers driver Python. Executors contribute only the
+<a href="../spark/#worker-scope-and-overall-time">metrics Spark exposes</a>.</p>
 <h2 id="performance">Performance</h2>
 <h3 id="sampling-rate">Sampling rate</h3>
-<p>Set <code>sample_rate</code> to a positive integer to configure the target number of
-samples per second for Scalene or Tachyon:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"scalene"</span><span class="p">,</span> <span class="n">sample_rate</span><span class="o">=</span><span class="mi">250</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"scalene"</span><span class="p">,</span> <span class="n">sample_rate</span><span class="o">=</span><span class="mi">250</span><span class="p">):</span>
 <span class="linenos" data-linenos="4 "></span>    <span class="n">run_pipeline</span><span class="p">()</span>
 </code></pre></div>
-<p>For scripts, use <code>linescope --sample-rate 250 application.py</code>. You can also set
-<code>sample_rate = 250</code> in <code>[tool.linescope]</code> or pass <code>sample_rate=250</code> to
-<code>profile</code>.
-When omitted or set to None in Python, both backends default to 1000 samples
-per second. Trace ignores this setting.</p>
-<p>This is a target rate: operating-system timer resolution and scheduling
-settings, stack capture, and workload behavior affect the actual number of
-observations. Scalene randomizes intervals on
-POSIX and uses fixed intervals on Windows. Higher rates can capture more short
-lines but increase profiling overhead. The report shows observed sample counts
-and measured samples per second separately from hits or function calls.</p>
+<p>Scalene and Tachyon default to 1000 samples per second. Set <code>sample_rate</code> or
+<code>--sample-rate</code> to change the target; Trace ignores it. Higher rates add
+overhead. The report shows the achieved rate.</p>
 <h3 id="collection-overhead">Collection overhead</h3>
-<p>Trace observes line events and records wall intervals while the workload runs.
-Its per-event bookkeeping adds overhead, particularly in Python loops with many
-short lines. Hit counts help explain how often a line runs, but the measured
-intervals include the effects of instrumentation.</p>
-<p>Scalene and Tachyon estimate line time from periodic samples. Sampling avoids
-recording every line event, but short runs or brief operations may receive too
-few samples to represent their cost. Use a representative workload that runs
-long enough to expose repeated expensive work. Samples never become hit counts
-or per-hit averages.</p>
-<p>Collector startup, source discovery, notebook hooks, Spark observation, and
-report generation also contribute to the overall cost of a profiling run. Memory
-collection adds allocation tracking, RAM observations, and line-boundary
-tracing, including when timing uses a sampling backend. Live notebook reports
-with <code>display="cell"</code> repeat rendering after each cell; use <code>display="end"</code> for
-one final display or <code>display="none"</code> to save explicitly after collection.
-Use <code>display="cell-summary"</code> for a smaller inline overview of each cell's own
-measurements. It still takes collector snapshots at cell boundaries; memory
-allocation snapshots can add substantial work.</p>
-<p>Compare results using the same backend, options, inputs, and environment. Check
-an optimization with separate unprofiled runs as well: profiler timings help
-locate costs, while instrumentation can change the workload's execution time.
-LineScope does not promise a fixed overhead percentage for any backend.</p>
+<p>Memory tracking adds allocation snapshots, RAM reads, and line tracing, even
+with sampling. Live notebook reports add work after each cell. Use
+<code>display="end"</code> for one report, or <code>display="none"</code> to save it yourself.</p>
+<p>Compare runs with the same settings and inputs. Check improvements without the
+profiler too.</p>
 <h2 id="memory">Memory</h2>
-<p>Enable process RAM and retained Python allocation collection with
-<code>profile(memory=True)</code> or <code>--memory</code>.
-This works with every timing backend. No native allocator preload or notebook
-kernel restart is required.</p>
+<p>Enable process RAM and retained Python allocations with <code>memory=True</code> or
+<code>--memory</code>. No allocator preload or kernel restart is needed.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">,</span> <span class="n">memory</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">memory</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 <span class="linenos" data-linenos="4 "></span>    <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="nb">bytearray</span><span class="p">(</span><span class="mi">1024</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10_000</span><span class="p">)]</span>
 <span class="linenos" data-linenos="5 "></span>
 <span class="linenos" data-linenos="6 "></span><span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"memory.html"</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="python-allocation-changes">Python allocation changes</h3>
-<p>The shared memory collector uses <code>tracemalloc</code> to compare snapshots at startup,
-at stop, and on live report requests. Per-line <code>memory.delta_bytes</code> in the
-collected profile data records the change in tracked bytes still allocated at
-each allocation site. Library allocations go
-to the nearest project frame in their captured traceback. Freed bytes belong
-to the original allocation site; allocations created and freed between
-snapshots leave no retained change. Per-line Python allocation peaks remain
+<p><code>memory.delta_bytes</code> compares <code>tracemalloc</code> snapshots and attributes retained
+bytes to their allocation site. Freed bytes reduce that site's total.
+Allocations freed between snapshots are not counted.</p>
+<p>This covers Python threads but excludes untracked native allocations, device
+memory, and separate processes. Per-line allocation peaks are unavailable.
+Existing allocation tracing stays running; shallow tracebacks can limit library
+attribution. If the workload stops tracing, allocation values become
 unavailable.</p>
-<p>These snapshots include all Python threads, even when timing and hits cover
-only the starting thread. They exclude untracked native allocations, GPU
-memory, and separate processes. RAM and allocation deltas have different
-meanings and must not be added together.</p>
-<p>New allocation tracers capture up to 25 frames and are stopped during cleanup.
-Existing tracers keep their depth, history, and peak and remain running. A
-shallow existing traceback can prevent library attribution to a project line.
-If the workload stops allocation tracing, values remain unknown and a warning
-explains the missing data. The CLI retains script/module globals through the
-final snapshot so their allocations can be reported.</p>
 <h3 id="ram-readings-and-growth">RAM readings and growth</h3>
-<p>LineScope observes resident process memory (RSS), the memory currently in RAM.
-On Windows this is the process working set. It includes Python objects, native
-library buffers, shared pages, and profiler overhead. It excludes swapped-out
-pages, separate worker processes, and GPU memory.</p>
-<p>The memory observer traces the starting thread's project line boundaries,
-even when the timing backend uses sampling. It reads RAM after each completed
-line interval and attributes external calls to their nearest project caller.
-Project child calls have their own intervals rather than charging the same
-increase to both caller and child. Other threads can still change process RAM,
-so these observations identify where growth occurred, not allocation ownership.</p>
-<p>The source columns show Mem Change, the accumulated process-memory change over
-all intervals of that line, and Peak Mem, the highest reading during its
-intervals. Zero change is a measured value; unexecuted lines and failed
-readings stay unavailable. Repeated loop iterations keep their history in the
-Memory view, rather than being reduced to the final line reading alone.</p>
-<p>A background observer also samples every 10 ms during long calls when the
-scheduler and GIL permit. Peaks are observed rather than guaranteed: brief
-spikes between readings, or native calls holding the GIL, can escape sampling.
-Tracing and RAM reads add overhead. Python and native allocators can retain
-freed memory for reuse, so deleting an object need not immediately reduce RSS.</p>
-<p>Each run keeps at most 4096 timeline readings. When compression is needed,
-chronological bucket peaks and troughs, missing readings, and the first and last
-readings are retained. A notice explains compression in the report. Source-line
-RAM statistics continue to incorporate every observation.</p>
+<p>Process RAM is RSS, or the working set on Windows. It includes Python objects,
+native buffers, shared pages, and profiler overhead.</p>
+<p><strong>Mem Change</strong> accumulates RAM changes during a line's intervals. <strong>Peak Mem</strong>
+is its highest observed reading. Other threads can affect both. Brief spikes
+may be missed, particularly in native calls holding the GIL. Deleting an object
+may not reduce RAM because allocators retain freed memory.</p>
+<p>The <strong>Memory</strong> view plots readings over time. Long timelines may be compressed;
+line statistics still use every observation.</p>
 <h3 id="driver-and-executor-memory">Driver and executor memory</h3>
-<p>RAM columns concern the profiled Python process. In Spark that is normally the
-Python driver, not its JVM or executors. A lazy <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.html">DataFrame</a> can describe a large
-distributed dataset while occupying little Python RAM. Conversely, <code>toPandas()</code>
-may move substantial data into the driver.</p>
-<p>Child notebook processes have separate timelines. Their RAM is never added to
-parent RAM. If a source line has RAM measurements from multiple runs, the shared
-source page retains the largest observed peak and leaves its combined Mem
-Change unavailable. Open each run's Memory timeline for its own readings.</p>
-<p>Spark operator peak memory and spill, when available, appear with the
-<a href="../spark/#plans-and-metrics">Spark execution</a>. They have different semantics and
-must not be added to process RAM.</p>
+<p>Spark driver RAM excludes the JVM and executors. A lazy <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.html">DataFrame</a> can use
+little Python RAM until an action such as <code>toPandas()</code> brings data into it.
+<a href="../spark/#plans-and-metrics">Spark memory and spill counters</a> measure other
+scopes and should not be added to RAM.</p>
+<p>Child processes have separate timelines. Shared source pages keep the largest
+observed peak, but leave combined <strong>Mem Change</strong> unavailable.</p>
 <h2 id="custom-backends">Custom backends</h2>
-<p>Implement <a class="autorefs autorefs-internal" href="../../api/backends/profilerbackend/#profilerbackend">ProfilerBackend</a> with <code>start()</code>, <code>stop()</code> and <code>result()</code>, declare
-<a class="autorefs autorefs-internal" href="../../api/model/measurements/backendcapabilities/#backendcapabilities">BackendCapabilities</a>, and register your factory with <a class="autorefs autorefs-internal" href="../../api/backends/register_backend/#register_backend">register_backend</a>. Return
-<a class="autorefs autorefs-internal" href="../../api/backends/rawbackendresult/#rawbackendresult">RawBackendResult</a> measurements independently of source discovery and rendering.
-Keep unavailable metrics as <code>None</code>, restore resources after failures, and use
-sampling counts only to estimate time.</p>
+<p>Implement <a class="autorefs autorefs-internal" href="../../api/backends/profilerbackend/#profilerbackend">ProfilerBackend</a>, declare <a class="autorefs autorefs-internal" href="../../api/model/measurements/backendcapabilities/#backendcapabilities">BackendCapabilities</a>, and register a
+factory with <a class="autorefs autorefs-internal" href="../../api/backends/register_backend/#register_backend">register_backend</a>. Return <a class="autorefs autorefs-internal" href="../../api/backends/rawbackendresult/#rawbackendresult">RawBackendResult</a> measurements with
+<code>None</code> for unavailable values. Release owned resources on failure.</p>
 
 
 

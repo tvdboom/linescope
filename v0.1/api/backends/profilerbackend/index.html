@@ -834,6 +834,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2868,11 +2896,9 @@
 
 
 <h1 id="profilerbackend">ProfilerBackend</h1>
-<hr />
-<p>Implement this protocol when registering a custom collector through
-<a class="autorefs autorefs-internal" href="../register_backend/#register_backend">register_backend</a>. Select built-in collectors with <code>profile(backend=...)</code>.</p>
+<p>Collector protocol for <a class="autorefs autorefs-internal" href="../register_backend/#register_backend">register_backend</a>.</p>
 <p><a href="" id="ProfilerBackend"></a></p>
-<div class='sign'><em>class</em> linescope.backends.base.<strong style='color:#0f766e'>ProfilerBackend</strong>(*args, **kwargs)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L94>[source]</a></span></div>
+<div class='sign'><em>class</em> linescope.backends.base.<strong style='color:#0f766e'>ProfilerBackend</strong>(*args, **kwargs)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L96>[source]</a></span></div>
 
 <p>Define the minimal pluggable measurement lifecycle.</p>
 <table class="table_params">
@@ -2938,20 +2964,20 @@ source or depending on measured timings.</p>
 </table>
 <p><br></p>
 <p><a href="" id="profilerbackend-start"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>start</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L139>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>start</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L141>[source]</a></span></div>
 
 <p>Begin collecting measurements.</p>
 <p>Install only the instrumentation needed by this collector.</p>
 <p><br><br></p>
 <p><a href="" id="profilerbackend-stop"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>stop</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L147>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>stop</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L149>[source]</a></span></div>
 
 <p>Stop collecting and release instrumentation.</p>
 <p>Restore hooks owned by this collector, including after workload
 failures.</p>
 <p><br><br></p>
 <p><a href="" id="profilerbackend-result"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>result</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L156>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>result</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L158>[source]</a></span></div>
 
 <p>Return a detached measurement snapshot.</p>
 <p>Return normalized raw measurements for source attribution by the

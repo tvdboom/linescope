@@ -832,6 +832,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2937,107 +2965,62 @@
 
 
 <h1 id="dependencies">Dependencies</h1>
-<hr />
 <h2 id="python-os">Python &amp; OS</h2>
-<p>LineScope supports the following Python versions:</p>
-<ul>
-<li><a href="https://docs.python.org/3.11/">Python 3.11</a></li>
-<li><a href="https://docs.python.org/3.12/">Python 3.12</a></li>
-<li><a href="https://docs.python.org/3.13/">Python 3.13</a></li>
-<li><a href="https://docs.python.org/3.14/">Python 3.14</a></li>
-<li><a href="https://docs.python.org/3.15/">Python 3.15</a></li>
-</ul>
-<p>And operating systems:</p>
-<ul>
-<li>Linux (Ubuntu, Fedora, etc.)</li>
-<li>Windows</li>
-<li>macOS</li>
-</ul>
-<p><br><br></p>
+<p>Python 3.11–3.15 on Linux, Windows, and macOS. Scalene supports 3.11–3.14;
+Tachyon requires 3.15.</p>
 <h2 id="python-packages">Python packages</h2>
 <h3 id="required">Required</h3>
-<ul>
-<li><strong><a href="https://click.palletsprojects.com/">click</a></strong> (&gt;=8.4.2)</li>
-<li><strong><a href="https://psutil.readthedocs.io/">psutil</a></strong> (&gt;=5.9)</li>
-</ul>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://click.palletsprojects.com/">Click</a></td>
+<td>≥8.4.2</td>
+</tr>
+<tr>
+<td><a href="https://psutil.readthedocs.io/">psutil</a></td>
+<td>≥5.9</td>
+</tr>
+</tbody>
+</table>
 <h3 id="optional">Optional</h3>
-<p>Some utilities or configuration options require the installation of additional
-libraries. Install all the optional dependencies with
-<code>uv pip install "linescope[full]"</code>.</p>
-<ul>
-<li><strong><a href="https://github.com/ipython/ipykernel">ipykernel</a></strong> (&gt;=6.29)</li>
-<li><strong><a href="https://ipython.org/">ipython</a></strong> (&gt;=8.20)</li>
-<li><strong><a href="https://github.com/plasma-umass/scalene">scalene</a></strong> (&gt;=2.3,&lt;2.4)</li>
-</ul>
-<p>Spark and Databricks integration reuse PySpark (&gt;=3.5) and the Databricks SDK
-already provided by the environment. LineScope does not install these runtime
-libraries through the base package or any extra. Enable Spark profiling with
-<code>spark=True</code>; startup requires PySpark to be available.</p>
+<table>
+<thead>
+<tr>
+<th>Extra</th>
+<th>Packages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>notebook</code></td>
+<td>IPython ≥8.20, ipykernel ≥6.29</td>
+</tr>
+<tr>
+<td><code>scalene</code></td>
+<td>Scalene ≥2.3,&lt;2.4</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>Both extras</td>
+</tr>
+</tbody>
+</table>
+<p>Spark uses the environment's PySpark ≥3.5 and Databricks SDK. These are not
+installed by LineScope extras.</p>
 <h3 id="development">Development</h3>
-<p>The development dependencies are not installed with the package, and are not
-required for any of its functionalities. These libraries are only necessary to
-<a href="../development/">contribute</a> to the project. Install them with
-<code>uv sync --locked --all-groups</code>.</p>
-<p><strong>Dev</strong></p>
-<ul>
-<li><strong><a href="https://tox.wiki/">tox</a></strong> (&gt;=4.25)</li>
-<li><strong><a href="https://github.com/tox-dev/tox-uv">tox-uv</a></strong> (&gt;=1.25)</li>
-<li><strong><a href="https://docs.astral.sh/uv/concepts/build-backend/">uv_build</a></strong>
-  (&gt;=0.11.13,&lt;0.12)</li>
-</ul>
-<p><strong>Linting</strong></p>
-<ul>
-<li><strong><a href="https://github.com/databricks/databricks-sdk-py">databricks-sdk</a></strong></li>
-<li><strong><a href="https://pre-commit.com/">pre-commit</a></strong> (&gt;=4.2)</li>
-<li><strong><a href="https://github.com/tox-dev/pre-commit-uv">pre-commit-uv</a></strong> (&gt;=4.1)</li>
-<li><strong><a href="https://docs.astral.sh/ruff/">ruff</a></strong> (&gt;=0.11)</li>
-<li><strong><a href="https://github.com/astral-sh/ty">ty</a></strong> (&gt;=0.0.1)</li>
-</ul>
-<p><strong>Testing</strong></p>
-<ul>
-<li><strong><a href="https://ipython.org/">ipython</a></strong> (&gt;=8.20)</li>
-<li><strong><a href="https://github.com/treebeardtech/nbmake">nbmake</a></strong> (&gt;=1.5.3)</li>
-<li><strong><a href="https://docs.pytest.org/en/latest/">pytest</a></strong> (&gt;=8.3)</li>
-<li><strong><a href="https://pytest-cov.readthedocs.io/en/latest/">pytest-cov</a></strong> (&gt;=6)</li>
-<li><strong><a href="https://github.com/pytest-dev/pytest-mock/">pytest-mock</a></strong> (&gt;=3.14)</li>
-</ul>
-<p><strong>Documentation</strong></p>
-<ul>
-<li><strong><a href="https://github.com/jimporter/mike">mike</a></strong> (&gt;=2.1)</li>
-<li><strong><a href="https://www.mkdocs.org/">mkdocs</a></strong> (&gt;=1.6,&lt;2)</li>
-<li><strong><a href="https://mkdocstrings.github.io/autorefs/">mkdocs-autorefs</a></strong> (&gt;=1.4)</li>
-<li><strong><a href="https://github.com/danielfrg/mkdocs-jupyter">mkdocs-jupyter</a></strong> (&gt;=0.24.6)</li>
-<li><strong><a href="https://squidfunk.github.io/mkdocs-material/">mkdocs-material</a></strong> (&gt;=9.6)</li>
-<li><strong><a href="https://github.com/aklajnert/mkdocs-simple-hooks">mkdocs-simple-hooks</a></strong>
-  (&gt;=0.1.5)</li>
-<li><strong><a href="https://facelessuser.github.io/pymdown-extensions/">pymdown-extensions</a></strong>
-  (&gt;=10.14)</li>
-<li><strong><a href="https://pyyaml.org/">pyyaml</a></strong> (&gt;=6)</li>
-<li><strong><a href="https://github.com/mrabarnett/mrab-regex">regex</a></strong> (&gt;=2024.11.6)</li>
-</ul>
-<p><strong>Utilities</strong></p>
-<ul>
-<li><strong><a href="https://pypi.org/project/rust-just/">rust-just</a></strong> (&gt;=1.40)</li>
-</ul>
-<p><strong>Demos</strong></p>
-<ul>
-<li><strong><a href="https://jupyterlab.readthedocs.io/">jupyterlab</a></strong> (&gt;=4.4,&lt;5)</li>
-<li><strong><a href="https://nbconvert.readthedocs.io/">nbconvert</a></strong> (&gt;=7.16,&lt;8)</li>
-</ul>
-<p><strong>GPU demos</strong></p>
-<ul>
-<li><strong><a href="https://pytorch.org/">torch</a></strong> (&gt;=2.8,&lt;3)</li>
-</ul>
-<p>The <code>gpu</code> dependency group installs the CUDA workload library. Install the
-<code>scalene</code> extra and enable <code>backend="scalene", gpu=True</code> to collect GPU metrics.
-The default Trace backend does not support device measurements.</p>
-<p><strong>Local Spark</strong></p>
-<ul>
-<li><strong><a href="https://spark.apache.org/docs/latest/api/python/">pyspark</a></strong> (&gt;=3.5)</li>
-</ul>
-<p>The development <code>spark</code> dependency group supplies PySpark for local integration
-tests, examples, and documentation notebooks. It is included in <code>dev</code> and needs
-a compatible Java runtime to execute Spark workloads.</p>
+<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">uv sync --locked</span>
+</code></pre></div>
+<p>The default <code>dev</code> group includes tests, linting, docs, demos, pre-commit, tox,
+utilities, and local Spark dependencies. The separate <code>gpu</code> group supplies
+PyTorch for CUDA examples; GPU collection also needs the <code>scalene</code> extra.</p>
+<p>See <a href="https://github.com/tvdboom/linescope/blob/main/pyproject.toml">pyproject.toml</a> for package constraints and
+<a href="../development/">development</a> for commands. Local Spark workloads need Java.</p>
 
 
 

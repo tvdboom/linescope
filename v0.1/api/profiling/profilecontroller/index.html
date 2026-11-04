@@ -834,6 +834,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2868,17 +2896,14 @@
 
 
 <h1 id="profilecontroller">ProfileController</h1>
-<hr />
-<p>Create a controller when you need an independent owner for explicit profiling
-sessions. The shared <a class="autorefs autorefs-internal" href="../profile/#profile">profile</a> and <a class="autorefs autorefs-internal" href="../profiler/#profiler">profiler</a> entry points are instances of this
-class. Import <code>ProfileController</code> directly from <code>linescope</code>.</p>
+<p>Create a separate controller for independent session ownership. For the shared
+controller, use <a class="autorefs autorefs-internal" href="../profile/#profile">profile</a>.</p>
 <p><a href="" id="ProfileController"></a></p>
-<div class='sign'><em>class</em> linescope.api.<strong style='color:#0f766e'>ProfileController</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L739>[source]</a></span></div>
+<div class='sign'><em>class</em> linescope.api.<strong style='color:#0f766e'>ProfileController</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L747>[source]</a></span></div>
 
-<p>Offer callable contexts and explicit notebook-wide start/stop ergonomics.</p>
-<p>The package exports one shared instance as <a class="autorefs autorefs-internal" href="../profile/#profile">profile</a> and <a class="autorefs autorefs-internal" href="../profiler/#profiler">profiler</a>.
-These names refer to the same object and retain the same explicit session.
-Construct this class directly when an independent controller is needed.</p>
+<p>Manage context blocks and explicit profiling sessions.</p>
+<p>The shared instance is exported as <a class="autorefs autorefs-internal" href="../profile/#profile">profile</a> and <a class="autorefs autorefs-internal" href="../profiler/#profiler">profiler</a>. Create a
+separate controller for independent session ownership.</p>
 <table class="table_params">
 <tr>
 <td class="td_title"><strong>Attributes</strong></td>
@@ -2886,10 +2911,8 @@ Construct this class directly when an independent controller is needed.</p>
 <p><a href="" id="profilecontroller-result"></a>
 <strong>result : <a class="autorefs autorefs-internal" href="../../model/results/profileresult/#profileresult">ProfileResult</a></strong><br></p>
 <div class="param">
-<p>Complete normalized result of the most recent explicit session,
-including source snapshots, measurements, the run tree, capabilities,
-and diagnostics. Read-only access to the same object as
-<code>session.result</code>; finalized after <code>stop</code> completes.</p>
+<p>Read-only access to the latest explicit session's <code>session.result</code>.
+Finalized by <code>stop()</code>.</p>
 </div>
 </td>
 </tr>
@@ -2899,7 +2922,7 @@ and diagnostics. Read-only access to the same object as
 <p class="admonition-title">See Also</p>
 <p><a class="autorefs autorefs-internal" href="../../configuration/config/#config">Config</a><br>    <div style='margin: -1em 0 0 1.2em'>Configure a single profiling session.</div></p>
 <p><a class="autorefs autorefs-internal" href="../../model/results/profileresult/#profileresult">ProfileResult</a><br>    <div style='margin: -1em 0 0 1.2em'>Combine portable source snapshots with backend-independent run data.</div></p>
-<p><a class="autorefs autorefs-internal" href="../session/#session">Session</a><br>    <div style='margin: -1em 0 0 1.2em'>Collect one source profiling run and render portable HTML.</div></p>
+<p><a class="autorefs autorefs-internal" href="../session/#session">Session</a><br>    <div style='margin: -1em 0 0 1.2em'>Collect source measurements and render an HTML report.</div></p>
 </div>
 <p><br></p>
 <h2 id="example">Example</h2>
@@ -2936,7 +2959,7 @@ and diagnostics. Read-only access to the same object as
 </table>
 <p><br></p>
 <p><a href="" id="profilecontroller-start"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>start</strong>(**options)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L822>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>start</strong>(**options)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L825>[source]</a></span></div>
 
 <p>Start a new session using explicit <a class="autorefs autorefs-internal" href="../../configuration/config/#config">Config</a> options.</p>
 <div class="admonition example">
@@ -2978,7 +3001,7 @@ collect without displaying a report automatically at stop.</p>
 </table>
 <p><br><br></p>
 <p><a href="" id="profilecontroller-stop"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>stop</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L890>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>stop</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L893>[source]</a></span></div>
 
 <p>Stop the current explicit session without returning its result.</p>
 <p>Instrumentation is restored before any configured report display.
@@ -2986,7 +3009,7 @@ Retrieve the completed result through <code>profile.result</code> or
 <code>session.result</code>. Repeated calls do nothing without displaying again.</p>
 <p><br><br></p>
 <p><a href="" id="profilecontroller-save"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>save</strong>(path)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L900>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>save</strong>(path)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L903>[source]</a></span></div>
 
 <p>Save the current session without displaying it.</p>
 <table class="table_params">
@@ -3014,7 +3037,7 @@ result.</p>
 </table>
 <p><br><br></p>
 <p><a href="" id="profilecontroller-show"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>show</strong>(inline=None)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L918>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>show</strong>(inline=None)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L921>[source]</a></span></div>
 
 <p>Display the current session.</p>
 <p>Reports display inside notebook cells automatically and open a browser

@@ -668,45 +668,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Optional dependencies">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#scalene" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Scalene
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#notebooks" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Notebooks
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#all-integrations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        All integrations
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
         
       </ul>
@@ -1005,6 +966,34 @@
     
   
     Reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
   
 
     
@@ -2961,45 +2950,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Optional dependencies">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#scalene" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Scalene
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#notebooks" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Notebooks
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#all-integrations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        All integrations
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
         
       </ul>
@@ -3094,54 +3044,54 @@
 
 <h1 id="getting-started">Getting started</h1>
 <h2 id="installation">Installation</h2>
+<p>Install LineScope in your script or notebook's environment. Python 3.11–3.15
+is supported.</p>
 <h3 id="latest-release">Latest release</h3>
-<p>Install or upgrade to the latest release from PyPI with
-<a href="https://docs.astral.sh/uv/">uv</a>:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">uv pip install -U linescope</span>
 </code></pre></div>
-<p>See <a href="../dependencies/">dependencies</a> for package versions and platform support.</p>
 <h3 id="latest-source">Latest source</h3>
-<p>Install the latest source directly from the repository's <code>main</code> branch when
-you want changes that have not reached a release yet.</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">uv pip install -U git+https://github.com/tvdboom/linescope.git</span>
+<p>For unreleased changes from <code>main</code>:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">uv pip install -U git+https://github.com/tvdboom/linescope.git@main</span>
 </code></pre></div>
 <h3 id="optional-dependencies">Optional dependencies</h3>
-<p>Choose the extras needed by your workload. Each command installs LineScope and
-the dependencies for that integration. The base package remains sufficient for
-Python source profiling and driver memory collection.</p>
-<h4 id="scalene">Scalene</h4>
-<p>The <code>scalene</code> extra installs the Scalene sampling backend for CPU profiling and
-supported GPU measurements. It is available on Python 3.11–3.14. Select it
-explicitly with <code>backend="scalene"</code> in the [profile]:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">uv pip install -U "linescope[scalene]"</span>
-</code></pre></div>
-<p>On Python 3.15, use Trace or the built-in Tachyon sampling backend instead.
-See <a href="../user_guide/backends/">backends</a> for measurement and platform support.</p>
-<h4 id="notebooks">Notebooks</h4>
-<p>The <code>notebook</code> extra installs IPython and ipykernel for cell magics, notebook
-execution hooks, and inline reports. Use it in the environment running your
-Jupyter kernel:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">uv pip install -U "linescope[notebook]"</span>
-</code></pre></div>
-<p>See <a href="../user_guide/notebooks/">notebooks</a> for single-cell and whole-session use.</p>
-<h4 id="all-integrations">All integrations</h4>
-<p>The <code>full</code> extra combines <code>scalene</code> and <code>notebook</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Extra</th>
+<th>Adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scalene</code></td>
+<td>CPU sampling and supported GPU metrics on Python 3.11–3.14</td>
+</tr>
+<tr>
+<td><code>notebook</code></td>
+<td>IPython cell magics and inline reports</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>Both extras</td>
+</tr>
+</tbody>
+</table>
 <div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">uv pip install -U "linescope[full]"</span>
 </code></pre></div>
+<p>Scalene is omitted on Python 3.15. See <a href="../dependencies/">dependencies</a> for
+platform support.</p>
 <h2 id="usage">Usage</h2>
 <h3 id="from-python">From Python</h3>
-<p>Wrap the code you want to measure in <code>profile</code>:</p>
+<p>Wrap the code to measure in <code>profile</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
 <span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">memory</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
 <span class="linenos" data-linenos="4 "></span>    <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">100_000</span><span class="p">))</span>
 <span class="linenos" data-linenos="5 "></span>    <span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="n">value</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span>
 </code></pre></div>
-<p>Run this in a Python script. When the block exits, LineScope opens an HTML
-report in your browser. The default Trace backend records line timings and
-exact execution counts. With <code>memory=True</code>, it also collects process RAM and
-net retained Python allocation changes.</p>
-<p>To save a report for later, set <code>display="none"</code> and keep the session:</p>
+<p>The report opens when the block ends. Trace is the default backend;
+<code>memory=True</code> adds process RAM and retained Python allocation measurements.</p>
+<p>To save without opening a browser:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
 <span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
@@ -3149,57 +3099,33 @@ net retained Python allocation changes.</p>
 <span class="linenos" data-linenos="5 "></span>
 <span class="linenos" data-linenos="6 "></span><span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"linescope.html"</span><span class="p">)</span>
 </code></pre></div>
-<p>See <a href="../user_guide/reports/">reports</a> for source navigation and report controls.</p>
 <h3 id="from-the-cli">From the CLI</h3>
-<p>Use the <code>linescope</code> command to run an existing Python script under the profiler
-without changing its source:</p>
 <div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope your_script.py</span>
+<span class="linenos" data-linenos="2 "></span><span class="go">linescope -m your_package.your_module</span>
 </code></pre></div>
-<p>The report opens in your browser when the script exits. To run an importable
-module, use <code>-m</code> as you would with <code>python -m</code>:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope -m your_package.your_module</span>
+<p>The report opens when the program exits. Put profiler options before the
+target; arguments after it go to your program:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope --memory --output report.html your_script.py --rows 100000</span>
 </code></pre></div>
-<p>Place LineScope options before the script path or <code>-m</code>. Arguments after the
-script path or module name go to your program. For example, enable memory
-collection, save the report, and pass <code>--rows</code> to your script:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope --memory --output linescope.html your_script.py --rows 100000</span>
-</code></pre></div>
-<p>Use <code>--display none</code> with <code>--output</code> when running without a browser:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope --display none --output linescope.html your_script.py</span>
-</code></pre></div>
-<p>Trace is the default backend. After installing the <a href="#scalene">Scalene extra</a>,
-select sampling explicitly with <code>--backend</code>:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope --backend scalene --memory your_script.py</span>
-</code></pre></div>
-<p>Run <code>linescope --help</code> or see the <a href="../cli/linescope/">CLI reference</a> for all
-options. See <a href="../user_guide/backends/">backends</a> for the available measurements.</p>
+<p>Use <code>--display none</code> to suppress the browser, or <code>--backend scalene</code> to select
+sampling. See the <a href="../cli/linescope/">CLI reference</a> for all options.</p>
 <h3 id="from-a-notebook">From a notebook</h3>
-<p>After installing the <a href="#notebooks">notebook extra</a>, load the extension in your
-notebook:</p>
+<p>Install the <code>notebook</code> extra, then load the extension:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="n">load_ext</span> <span class="n">linescope</span>
 </code></pre></div>
-<p>Put <code>%%profile</code> on the first line of a cell and request an inline summary:</p>
-<div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%%</span><span class="n">profile</span> <span class="o">--</span><span class="n">backend</span> <span class="n">trace</span> <span class="o">--</span><span class="n">display</span> <span class="n">cell</span><span class="o">-</span><span class="n">summary</span>
+<p>Profile a cell:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%%</span><span class="n">profile</span> <span class="o">--</span><span class="n">display</span> <span class="n">cell</span><span class="o">-</span><span class="n">summary</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">100_000</span><span class="p">))</span>
-<span class="linenos" data-linenos="4 "></span><span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="n">value</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="n">value</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100_000</span><span class="p">))</span>
 </code></pre></div>
-<p>After the cell finishes, a compact table appears inline with its source,
-line timings, and execution counts. Add <code>--memory</code> to include memory changes.
-Omit <code>--display cell-summary</code> to show the full report for that cell instead.</p>
-<p>To show a summary after each cell across several cells, start a session:</p>
+<p>For several cells, start a session, run your cells, then stop:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"cell-summary"</span><span class="p">)</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">display</span><span class="o">=</span><span class="s2">"end"</span><span class="p">)</span>
 </code></pre></div>
-<p>Run the cells you want to measure normally. Each cell displays its own summary
-inline, while the session collects results for the complete notebook report.
-Finish in a separate cell and display the full report:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">profile</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
-<span class="linenos" data-linenos="2 "></span><span class="n">session</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="n">inline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
-<p>You can also save it with <code>session.save("notebook.html")</code>. See
-<a href="../user_guide/notebooks/">notebooks</a> for notebook-wide profiling and Spark use.</p>
+<p>See <a href="../user_guide/notebooks/">notebooks</a> for display modes and Databricks.</p>
 
 
 

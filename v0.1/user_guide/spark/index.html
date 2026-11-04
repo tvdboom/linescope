@@ -820,6 +820,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#console-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Console output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#lazy-execution" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -849,6 +860,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Plans and metrics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpret-the-counters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interpret the counters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -915,6 +943,34 @@
     
   
     Reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
   
 
     
@@ -2829,6 +2885,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#console-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Console output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#lazy-execution" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2858,6 +2925,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Plans and metrics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#interpret-the-counters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interpret the counters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2908,122 +2992,45 @@
 
 
 <h1 id="spark">Spark</h1>
-<p>Enable Spark integration with <code>spark=True</code> or <code>--spark</code>; it defaults to <code>False</code>.
-LineScope uses the environment's existing PySpark and does not install Spark.
-Requesting integration without PySpark raises an error at startup.
-Observation is lazy:
-LineScope does not import PySpark or inspect an active Spark session at profile
-startup. It watches Spark modules loaded by the workload and wraps supported
-methods, including those already loaded before profiling. Lineage is captured
-when those methods are called; the JVM query listener starts at the first
-observed action. Profiles without Spark calls leave the listener dormant.</p>
-<p>Use <code>profile(spark=False)</code> or <code>--no-spark</code> to disable integration. The <code>"auto"</code>
-option is no longer accepted. The profiler observes existing action calls; it
-never inserts a <code>count</code>, <code>collect</code>, or other action to measure a lazy
-transformation, and it never creates a Spark session.</p>
+<p>Enable observation with <code>spark=True</code> or <code>--spark</code>. PySpark must be installed;
+LineScope uses your existing session and observes actions your code runs.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">,</span> <span class="n">spark</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">spark</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 <span class="linenos" data-linenos="4 "></span>    <span class="n">values</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="s2">"id &gt; 100"</span><span class="p">)</span>
 <span class="linenos" data-linenos="5 "></span>    <span class="n">total</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">groupBy</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
 <span class="linenos" data-linenos="6 "></span>
 <span class="linenos" data-linenos="7 "></span><span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"spark.html"</span><span class="p">)</span>
 </code></pre></div>
+<h2 id="console-output">Console output</h2>
+<p>LineScope leaves Spark and JVM logging settings under your application's
+control. Profiling an existing session leaves its log level in effect. For
+quieter local runs, set <code>spark.ui.showConsoleProgress</code> to <code>false</code> before
+creating the session. Call <code>spark.sparkContext.setLogLevel("ERROR")</code> to limit
+logging once the session is running. To control Spark's earlier startup logs,
+configure <code>log4j2.properties</code> in Spark's configuration directory.</p>
+<p>The local Spark demo commands filter familiar startup and shutdown messages
+from successful runs. Other diagnostics remain visible, and failed runs show
+the full output.</p>
 <h2 id="lazy-execution">Lazy execution</h2>
-<p><code>filter</code> and <code>groupBy</code> build a plan. The final <code>collect</code> triggers work. Driver
-line timings preserve that behavior: the action usually contains the long wait.
-Spark references can explain the transformations participating in that action,
-but they do not assign fake wall-clock time to lazy source lines.</p>
+<p><code>filter</code> and <code>groupBy</code> build a plan; <code>collect</code> runs it. Driver line timing shows
+the wait on the action. Plan links identify transformations without assigning
+the action's duration to each lazy line. Profiling does not force extra actions
+or create a Spark session.</p>
 <h2 id="worker-scope-and-overall-time">Worker scope and overall time</h2>
-<p>Python source profiling covers the driver according to the selected
-<a href="../backends/#profiling-scope">backend's thread coverage</a>. Spark executor JVMs
-and Python UDF worker processes are outside that source profile, including with
-<code>local[2]</code>. Setting <code>PYSPARK_PYTHON</code> selects a worker interpreter; it does not
-enable worker profiling. Spark actions are observed on the thread that starts
-the integration.</p>
-<p>Worker execution still affects the result. The driver's <code>collect()</code> or <code>count()</code>
-line includes its wait for the action. The Spark view can also show cumulative
-executor/task time and operator metrics supplied by Spark. These counters do
-not provide line timings or Python allocation measurements inside a UDF worker.</p>
-<p>For example, an action with two overlapping tasks that each take five seconds
-could have about five seconds of driver waiting and ten seconds of cumulative
-task time, plus scheduling and transfer overhead. Elapsed wall time remains the
-duration of the profiling session. Adding driver waiting to cumulative task
-time would count overlapping work twice. Missing task metrics do not imply that
-workers were idle; they mean the runtime did not expose sufficient information.</p>
+<p>Python profiling covers the driver, including with <code>local[2]</code>. Executor JVMs and
+Python UDF workers are outside that profile. Actions are observed on the thread
+that starts the integration.</p>
+<p>Parallel tasks can total ten seconds of executor work during five seconds of
+driver waiting. Those times overlap; do not add them.</p>
 <h2 id="plans-and-metrics">Plans and metrics</h2>
-<p>The Spark view starts with summary cards for maximum action wall time,
-maximum operator time, peak operator memory, maximum disk spill, and captured
-Spark jobs. The job count totals the job records associated with captured
-actions, including child notebook runs. An action can have several job records.
-The sortable action table follows these summaries. Each row shows action wall
-time and the largest reported operator or shared pipeline time, peak memory,
-and disk spill. The longest measured action appears first, and actions from
-child notebook runs are included. Select a row or its action link to open the
-action's detail page and main-step plan overview. Source links open the
-captured trigger line instead.
-The overview uses <strong>Operator time</strong>, <strong>Peak memory</strong>, and <strong>Disk spill</strong> for
-the reported plan costs. The <strong>All operator costs</strong> table below it uses the
-same column names. Cumulative executor time and executor peak memory remain
-available on each action's detail page. Select a column heading to order the
-table. Operator rankings and plan-step tables use the same header arrows.
-Select the heading again to reverse the direction. Unknown measurements sort
-after measured values, including zero, in both directions.</p>
-<p><strong>Main plan steps</strong> follows the data from inputs to the result. Plain-language
-labels describe reading, filtering, joining, summarizing, sorting, and moving
-data between workers. Unmeasured projections and internal wrappers are omitted.
-The <strong>From step</strong> column keeps separate branches explicit: <code>2 + 5</code> means that
-this operation consumes both inputs, not that those inputs ran sequentially.
-Separate inputs can run in parallel.
-Reported time, peak memory, and total <strong>Rows after</strong> appear beside each step.</p>
-<p>The detail page combines action and operator metrics in one overview above
-the <strong>Main plan steps</strong> table. <strong>Operator time</strong>, <strong>Peak memory</strong>, and <strong>Disk
-spill</strong> identify the largest reported operator or shared pipeline costs, with
-the responsible step shown below each value. Row multiplication at joins
-appears when both input counts are known. Operator counters have a different
-scope from action wall time, cumulative executor time, and executor peak
-memory. They point to measured work to investigate; partial counters cannot
-establish the complete cause of a slow action. Time bars compare measured
-individual steps rather than percentages of the action's elapsed time.</p>
-<p>Rows use Spark's output-row counters. Sorts and data exchanges can carry a
-known input count forward because they preserve rows; those values are labeled
-<strong>From input · unchanged</strong>. Missing output counts after filters, joins,
-aggregates, limits, and unknown operations remain unavailable. Estimates,
-partition counts, and shuffle-record counters do not fill missing row counts.</p>
-<p>Each action has a Source link showing its captured filename
-and exact action line. Select it to open and highlight the line that triggered
-the execution. The same link appears on the execution's detail page. Notebook
-actions link to their captured cell and line. When the trigger or its source
-snapshot is unavailable, the report shows <code>Trigger source unavailable</code>.</p>
-<p>The captured action line appears beside the link so repeated <code>collect</code> or
-<code>count</code> calls are easy to distinguish. Select an action to see its cost summary
-and main-step overview. Additional action metrics appear
-only when row, read, shuffle, or spill measurements are available.
-Select a step to open its action's physical operator
-tree, expand and highlight that exact step, and show its
-description and metrics. Query plans, extra action metrics, stage details, and
-the full operator cost ranking are collapsed below the overview. Runtime
-limitations and plan provenance appear under <strong>Plan provenance and collection
-notes</strong> on each
-action's detail page when available.</p>
-<p>Query plans prefer the actual executed physical plan after the action
-completes, including the final adaptive plan when accessible. Initial and
-optimized logical plans provide context. Operator details expose available rows,
-bytes, shuffle, memory, spill, and time metrics.</p>
-<p>Operator metrics are supplied by Spark. Operator time shows the largest
-available Spark timing on each node, converted to seconds. The selected metric's
-name appears below the main step's time and in its tooltip. Timings can measure
-cumulative worker work, preparation, or waiting for upstream input; they are not
-exclusive durations for individual steps and do not add up to action wall time.
-Fused pipeline timings can overlap their children, so the ranking never sums
-them into an action total or assigns a fused pipeline's time to its children.
-Measured fused pipelines appear under <strong>Operations measured together</strong>, with
-the main step numbers they cover. A step with no separate timing shows
-<strong>Shared timing</strong> when its pipeline has a measurement. Input adapters end
-pipeline membership, so upstream work is not assigned to a downstream fused
-group. Peak memory uses an explicit peak-memory counter; shuffle data size and
-spill do not stand in for memory usage. Peak memory does not represent the
-total data size processed by the step.</p>
+<p>Open an action from the <strong>Spark</strong> view to inspect its plan and costs. Source
+links point to the triggering line, including child notebook calls. Plans use
+the final executed AQE plan when available.</p>
+<p><strong>Main plan steps</strong> follows the data flow. <strong>From step</strong> lists inputs; <code>2 + 5</code>
+means both branches feed that step. Select a step to open its physical operator.
+Full plans, stages, and collection notes appear below the overview.</p>
+<h3 id="interpret-the-counters">Interpret the counters</h3>
 <table>
 <thead>
 <tr>
@@ -3034,41 +3041,45 @@ total data size processed by the step.</p>
 <tbody>
 <tr>
 <td>Action wall time</td>
-<td>Elapsed time waiting on the action from the driver</td>
+<td>Driver time waiting for the action</td>
 </tr>
 <tr>
 <td>Executor/task time</td>
-<td>Cumulative work across parallel tasks, when exposed</td>
+<td>Cumulative work across tasks</td>
 </tr>
 <tr>
-<td>Operator rows/bytes</td>
-<td>Spark-reported runtime counters</td>
+<td>Operator time</td>
+<td>Time reported for a node or shared pipeline</td>
+</tr>
+<tr>
+<td>Rows/bytes</td>
+<td>Runtime counters</td>
 </tr>
 <tr>
 <td>Peak memory/spill</td>
-<td>Operator/executor metrics, separate from Python memory</td>
+<td>Operator or executor counters, separate from Python RAM</td>
 </tr>
 </tbody>
 </table>
-<p>Cumulative executor and operator time can exceed wall time because tasks run in
-parallel. Missing metrics remain unknown and appear as a dash in the report.
-Spark Connect, runtime access restrictions, JVM API changes, and Databricks
-policies can limit plan access; the report keeps collected information and
-records limitations.</p>
-<p>When the runtime's status store permits access, stage details include
-submission-to-completion wall time, cumulative executor time, I/O/shuffle/spill
-bytes, and task-duration p50/p95/maximum. Stage wall time includes scheduling.
-Action executor totals sum unique completed stage attempts whose submission and
-completion fall inside the observed action. Previously completed or skipped
-dependencies are excluded. Missing, overlapping, or concurrently observed work
-leaves the total unknown, and SQL operator timings are never added together to
-produce the action total.</p>
+<p>Operator times can overlap and do not sum to wall time. Fused operators appear
+under <strong>Operations measured together</strong>; their children may show <strong>Shared
+timing</strong>.</p>
+<p><strong>Rows after</strong> uses output counters. Sorts and exchanges can carry known input
+counts forward as <strong>From input · unchanged</strong>. Missing counts after filters,
+joins, and aggregates stay unavailable. Data size and spill are not peak memory.</p>
+<p>Stages can include task-duration p50/p95/maximum, I/O, shuffle, memory, and
+spill.
+Executor totals cover unique completed stage attempts. Incomplete or overlapping
+work can leave totals unavailable.</p>
+<p>JVM restrictions and runtime policies can limit capture. Check <strong>Plan provenance
+and collection notes</strong>. For writes, a labeled fallback may show only the input
+DataFrame plan.</p>
 <h2 id="scope">Scope</h2>
 <table>
 <thead>
 <tr>
 <th>Interface</th>
-<th>Version 0.1.0 support</th>
+<th>Support</th>
 </tr>
 </thead>
 <tbody>
@@ -3078,11 +3089,11 @@ produce the action total.</p>
 </tr>
 <tr>
 <td>Driver Python</td>
-<td>Source profiling through the selected backend</td>
+<td>The selected backend's source profile</td>
 </tr>
 <tr>
 <td>Executor Python UDF workers</td>
-<td>Separate worker processes are not collected</td>
+<td>Not collected</td>
 </tr>
 <tr>
 <td>RDD, streaming, Spark Connect, ML</td>
@@ -3094,17 +3105,11 @@ produce the action total.</p>
 </tr>
 </tbody>
 </table>
-<p>External integrations can use <code>SparkIntegration.record_action</code> to provide an
-explicit observation boundary around an operation. Source-to-plan links remain
-explanatory: Catalyst and AQE can reorder, fuse, or eliminate operations, and
-one lineage can participate in multiple actions. These plans do not imply exact
-per-line Spark runtimes.</p>
-<p>For a real integration test without an external cluster, use
+<p>Catalyst and AQE can reorder or remove transformations. Source links describe
+lineage, not exact Spark time per Python line. Custom integrations can use
+<code>SparkIntegration.record_action</code> to mark an observation boundary.</p>
+<p>Use the AI icon for <a href="../ai/#spark-context">plan suggestions</a>, or try the
 <a href="../../examples/notebooks/spark_example/">local Spark notebook</a>.</p>
-<p>Where a runtime permits a query-execution listener, the observer can capture the
-final action plan, including writes. If listener access is restricted, a writer
-may only expose the input <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.html">DataFrame</a> plan; that fallback is labeled instead of
-presented as the final write execution.</p>
 
 
 

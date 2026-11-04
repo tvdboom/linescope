@@ -834,6 +834,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2846,7 +2874,6 @@
 
 
 <h1 id="config">Config</h1>
-<hr />
 <p><a href="" id="Config"></a></p>
 <div class='sign'><em>dataclass</em> linescope.config.<strong style='color:#0f766e'>Config</strong><span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/config.py#L47>[source]</a></span></div>
 
@@ -2858,15 +2885,12 @@
 <p><a href="" id="config-backend"></a>
 <strong>backend : str | <a class="autorefs autorefs-internal" href="../../model/options/backend/#backend">Backend</a>, default=default_backend()</strong><br></p>
 <div class="param">
-<p>Built-in backend member, its string value, or a registered engine
-name. Default to Trace on Python 3.11-3.15. Select <code>scalene</code> for
-Python 3.11-3.14 sampling or <code>tachyon</code> for Python 3.15 sampling.</p>
+<p>Built-in or registered collector name. Defaults to Trace.</p>
 </div>
 <p><a href="" id="config-memory"></a>
 <strong>memory : bool, default=False</strong><br></p>
 <div class="param">
-<p>Collect process RAM and retained Python allocation changes
-separately, using the shared memory collector.</p>
+<p>Collect process RAM and retained Python allocations separately.</p>
 </div>
 <p><a href="" id="config-gpu"></a>
 <strong>gpu : bool, default=False</strong><br></p>
@@ -2877,11 +2901,8 @@ warns and continues Python profiling without GPU measurements.</p>
 <p><a href="" id="config-sample_rate"></a>
 <strong>sample_rate : int | None, default=None</strong><br></p>
 <div class="param">
-<p>Target samples per second for Scalene or Tachyon. None preserves
-the backend default of 1000 for Scalene and Tachyon. Higher
-rates increase collection overhead. Trace ignores this setting.
-The achieved rate can differ depending on operating-system timer
-resolution and scheduling settings.</p>
+<p>Target samples per second for Scalene or Tachyon. None uses 1000.
+Trace ignores this setting; the achieved rate can vary.</p>
 </div>
 <p><a href="" id="config-root"></a>
 <strong>root : str | None, default=None</strong><br></p>
@@ -2901,29 +2922,25 @@ resolution and scheduling settings.</p>
 <p><a href="" id="config-spark"></a>
 <strong>spark : bool, default=False</strong><br></p>
 <div class="param">
-<p>Observe Spark driver actions lazily when Spark methods are used.
-Require PySpark to be available in the existing environment.
-Leave PySpark unloaded and its JVM listener dormant until needed.</p>
+<p>Observe existing Spark actions. Requires PySpark; no actions are
+forced.</p>
 </div>
 <p><a href="" id="config-notebooks"></a>
 <strong>notebooks : bool, default=True</strong><br></p>
 <div class="param">
-<p>Snapshot notebook cells and instrument available notebook
-integrations.</p>
+<p>Capture executed notebook cells and their source links.</p>
 </div>
 <p><a href="" id="config-child_notebooks"></a>
 <strong>child_notebooks : bool, default=True</strong><br></p>
 <div class="param">
-<p>Automatically snapshot and profile Databricks child notebooks using
-temporary workspace copies when SDK access permits it.</p>
+<p>Profile Databricks child notebooks through temporary workspace copies.
+Requires SDK access and workspace permissions.</p>
 </div>
 <p><a href="" id="config-display"></a>
 <strong>display : str | <a class="autorefs autorefs-internal" href="../../model/options/displaymode/#displaymode">DisplayMode</a>, default=<a class="autorefs autorefs-internal" href="../../model/options/displaymode/#displaymode">DisplayMode</a>.END</strong><br></p>
 <div class="param">
-<p>Display a full report at completion (<code>end</code>) or after each cell (<code>cell</code>),
-compact inline cell results (<code>cell-summary</code>), or only on request
-(<code>none</code>). Cell summaries do not automatically display a full report
-at stop.</p>
+<p>Full report at stop (<code>end</code>), cumulative report after each cell (<code>cell</code>),
+compact cell results (<code>cell-summary</code>), or no automatic display (<code>none</code>).</p>
 </div>
 <p><a href="" id="config-output"></a>
 <strong>output : str | None, default=None</strong><br></p>
@@ -2936,8 +2953,8 @@ at stop.</p>
 <p><br></p>
 <div class="admonition info">
 <p class="admonition-title">See Also</p>
-<p><a class="autorefs autorefs-internal" href="../../profiling/profile/#profile">profile</a><br>    <div style='margin: -1em 0 0 1.2em'>Create a context-managed session using explicit <a class="autorefs autorefs-internal" href="#config">Config</a> options.</div></p>
-<p><a class="autorefs autorefs-internal" href="../../profiling/session/#session">Session</a><br>    <div style='margin: -1em 0 0 1.2em'>Collect one source profiling run and render portable HTML.</div></p>
+<p><a class="autorefs autorefs-internal" href="../../profiling/profile/#profile">profile</a><br>    <div style='margin: -1em 0 0 1.2em'>Create a session with <a class="autorefs autorefs-internal" href="#config">Config</a> options.</div></p>
+<p><a class="autorefs autorefs-internal" href="../../profiling/session/#session">Session</a><br>    <div style='margin: -1em 0 0 1.2em'>Collect source measurements and render an HTML report.</div></p>
 </div>
 <p><br></p>
 <h2 id="example">Example</h2>

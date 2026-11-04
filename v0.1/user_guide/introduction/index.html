@@ -708,17 +708,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#three-kinds-of-information" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Three kinds of information
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#profile-python" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -776,6 +765,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-the-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the results
+      
+    </span>
+  </a>
   
 </li>
       
@@ -943,6 +943,34 @@
     
   
     Reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
   
 
     
@@ -2857,17 +2885,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#three-kinds-of-information" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Three kinds of information
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#profile-python" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2928,6 +2945,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#read-the-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the results
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2964,57 +2992,38 @@
 
 
 <h1 id="introduction">Introduction</h1>
-<p>LineScope combines measurements and source context. A backend records timing or
-allocation information, then LineScope discovers project-owned sources,
-snapshots them, resolves local symbols, correlates integrations, and writes an
-HTML report.</p>
-<h2 id="three-kinds-of-information">Three kinds of information</h2>
-<p><strong>Measured</strong> values come from the backend or runtime. <strong>Derived</strong> values, such
-as a function summary, aggregate measurements. <strong>References</strong> explain
-relationships, such as a source line participating in a Spark plan. A reference
-is not a claim that Spark spent an exact amount of wall time on that
-transformation.</p>
-<p>Missing hits, memory, or plan metrics remain unavailable. In particular, a
-sample count is not an execution count. A very fast line may receive no samples
-while still having executed.</p>
+<p>Use <code>profile</code> as a context manager, or start and stop collection explicitly.
+Reports show measurements beside the source that ran.</p>
 <h2 id="profile-python">Profile Python</h2>
 <h3 id="context-manager">Context manager</h3>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 <span class="linenos" data-linenos="4 "></span>    <span class="n">run_pipeline</span><span class="p">()</span>
 </code></pre></div>
-<p>Collection stops and the final report is displayed when the block exits. Cleanup
-also runs when the profiled code raises an exception; the original exception
-remains visible.</p>
-<p>Choose the collection engine using the <a href="../backends/">backend guide</a>.</p>
+<p>The report displays when the block ends. Workload exceptions still propagate;
+LineScope stops collection and restores its hooks.</p>
 <h3 id="explicit-start-and-stop">Explicit start and stop</h3>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">session</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span>
 <span class="linenos" data-linenos="4 "></span><span class="n">run_pipeline</span><span class="p">()</span>
 <span class="linenos" data-linenos="5 "></span><span class="n">profile</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
-<span class="linenos" data-linenos="6 "></span><span class="n">result</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">result</span>
-<span class="linenos" data-linenos="7 "></span><span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"pipeline.html"</span><span class="p">)</span>
+<span class="linenos" data-linenos="6 "></span><span class="n">session</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"pipeline.html"</span><span class="p">)</span>
 </code></pre></div>
-<p><code>profiler</code> is an alias for the same convenient controller. Keep a reference to a
-session when working with several runs. <code>profile.stop()</code> and <code>session.stop()</code>
-return None, so a notebook displays only the configured report. Retrieve the
-complete normalized result through <code>profile.result</code> or <code>session.result</code> after
-stopping collection, including source snapshots, measurements, the run tree,
-capabilities, and diagnostics.</p>
+<p>Use this across notebook cells or separate steps. Results are available through
+<code>session.result</code> or <code>profile.result</code>. <code>profiler</code> is an alias for <code>profile</code>.</p>
 <h3 id="headless-execution">Headless execution</h3>
-<p>Set <code>display="none"</code> to collect without opening a browser or rendering notebook
-output, then call <code>session.save(...)</code> to write the report. The saved HTML embeds
-its source snapshots and assets. It can be opened later without the original
-project files or a running server.</p>
+<p>Set <code>display="none"</code> to suppress automatic display. Save with <code>session.save()</code>.</p>
 <h3 id="scripts-and-packages">Scripts and packages</h3>
-<p>The CLI can run a script or module and forward arguments to it. For package
-work, run from the project root and include your package explicitly when useful:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope --backend trace --include mypackage -m mypackage.job --input data.csv</span>
+<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope --include mypackage -m mypackage.job --input data.csv</span>
 </code></pre></div>
-<p>See <a href="../../cli/linescope/">CLI options</a> for argument ordering and output
-behavior.</p>
+<p>Arguments after the target go to your program. See the
+<a href="../../cli/linescope/">CLI reference</a> for options.</p>
+<h2 id="read-the-results">Read the results</h2>
+<p>Open <strong>Overview</strong> and follow an expensive line to its source. A dash means
+unavailable; sampling can miss short operations. See <a href="../reports/">Reports</a> for
+measurements and <a href="../backends/">Backends</a> for collector differences.</p>
 
 
 

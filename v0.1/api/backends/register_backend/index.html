@@ -834,6 +834,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2779,9 +2807,9 @@
 
 
 <h1 id="register_backend_1">register_backend</h1>
-<hr />
+<p>Register a <a class="autorefs autorefs-internal" href="../profilerbackend/#profilerbackend">ProfilerBackend</a> factory returning <a class="autorefs autorefs-internal" href="../rawbackendresult/#rawbackendresult">RawBackendResult</a> measurements.</p>
 <p><a href="" id="register_backend"></a></p>
-<div class='sign'><em>function</em> linescope.backends.base.<strong style='color:#0f766e'>register_backend</strong>(name, factory)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L170>[source]</a></span></div>
+<div class='sign'><em>function</em> linescope.backends.base.<strong style='color:#0f766e'>register_backend</strong>(name, factory)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L172>[source]</a></span></div>
 
 <p>Register a collector factory without changing the rendering pipeline.</p>
 <table class="table_params">
@@ -2803,9 +2831,6 @@ collectors.</p>
 </td>
 </tr>
 </table>
-<p>Implement <a class="autorefs autorefs-internal" href="../profilerbackend/#profilerbackend">ProfilerBackend</a> to register a custom collector. Its result uses
-<a class="autorefs autorefs-internal" href="../rawbackendresult/#rawbackendresult">RawBackendResult</a> and <a class="autorefs autorefs-internal" href="../rawline/#rawline">RawLine</a> records before LineScope normalizes
-measurements for reporting.</p>
 
 
 

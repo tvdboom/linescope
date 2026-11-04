@@ -834,6 +834,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2779,9 +2807,8 @@
 
 
 <h1 id="rawbackendresult">RawBackendResult</h1>
-<hr />
-<p>Return this record from <a class="autorefs autorefs-internal" href="../profilerbackend/#profilerbackend-result">ProfilerBackend.result</a> with
-raw line measurements, elapsed driver time, and collection diagnostics.</p>
+<p>Return from <a class="autorefs autorefs-internal" href="../profilerbackend/#profilerbackend-result">ProfilerBackend.result</a> with line
+measurements, call counts, and diagnostics.</p>
 <p><a href="" id="RawBackendResult"></a></p>
 <div class='sign'><em>dataclass</em> linescope.backends.base.<strong style='color:#0f766e'>RawBackendResult</strong><span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/backends/base.py#L66>[source]</a></span></div>
 
@@ -2801,9 +2828,11 @@ raw line measurements, elapsed driver time, and collection diagnostics.</p>
 <p>Honest diagnostics about collection limits or failures.</p>
 </div>
 <p><a href="" id="rawbackendresult-function_calls"></a>
-<strong>function_calls : dict[tuple[str, str, int], int]</strong><br></p>
+<strong>function_calls : dict[tuple[str, str, int], int | None]</strong><br></p>
 <div class="param">
-<p>Exact call counts keyed by filename, qualified name, and first line.</p>
+<p>Exact call counts keyed by filename, qualified name, and first line.
+None marks a function whose entry was missed because it was already
+active when collection began.</p>
 </div>
 </td>
 </tr>

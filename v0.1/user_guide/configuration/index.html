@@ -847,6 +847,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2775,116 +2803,24 @@
 
 
 <h1 id="configuration">Configuration</h1>
-<p>Place project defaults in the nearest <code>pyproject.toml</code>:</p>
-<div class="language-toml highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="k">[tool.linescope]</span>
-<span class="linenos" data-linenos=" 2 "></span><span class="n">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"scalene"</span>
-<span class="linenos" data-linenos=" 3 "></span><span class="n">sample_rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">250</span>
-<span class="linenos" data-linenos=" 4 "></span><span class="n">include</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mypackage"</span><span class="p">]</span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"tests"</span><span class="p">,</span><span class="w"> </span><span class="s2">"generated"</span><span class="p">]</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="n">memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
-<span class="linenos" data-linenos=" 7 "></span><span class="n">gpu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="n">spark</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="n">notebooks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-<span class="linenos" data-linenos="10 "></span><span class="n">display</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"end"</span>
-<span class="linenos" data-linenos="11 "></span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linescope.html"</span>
+<p>Set project defaults in <code>pyproject.toml</code>:</p>
+<div class="language-toml highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">[tool.linescope]</span>
+<span class="linenos" data-linenos="2 "></span><span class="n">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"scalene"</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">sample_rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">250</span>
+<span class="linenos" data-linenos="4 "></span><span class="n">include</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"mypackage"</span><span class="p">]</span>
+<span class="linenos" data-linenos="5 "></span><span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"tests"</span><span class="p">,</span><span class="w"> </span><span class="s2">"generated"</span><span class="p">]</span>
+<span class="linenos" data-linenos="6 "></span><span class="n">display</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"end"</span>
+<span class="linenos" data-linenos="7 "></span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linescope.html"</span>
 </code></pre></div>
-<p>Override project settings for an individual session through <code>profile</code>:</p>
+<p>Python and CLI options override project settings:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">linescope</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span>
-<span class="linenos" data-linenos="4 "></span>    <span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">,</span>
-<span class="linenos" data-linenos="5 "></span>    <span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
-<span class="linenos" data-linenos="6 "></span>    <span class="n">include</span><span class="o">=</span><span class="p">[</span><span class="s2">"mypackage"</span><span class="p">],</span>
-<span class="linenos" data-linenos="7 "></span>    <span class="n">memory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<span class="linenos" data-linenos="8 "></span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
-<span class="linenos" data-linenos="9 "></span>    <span class="n">run_pipeline</span><span class="p">()</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="n">profile</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"trace"</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<span class="linenos" data-linenos="4 "></span>    <span class="n">run_pipeline</span><span class="p">()</span>
 </code></pre></div>
-<p>Explicit profile arguments and CLI values override project settings, which
-override built-in defaults. Each new session reads project TOML; explicit
-options apply only to that session. Settings are validated before collection
-starts. Use <code>root</code> when working outside the package root, and include only the
-code that belongs to your investigation.</p>
-<table>
-<thead>
-<tr>
-<th>Setting</th>
-<th>Default</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>backend</code></td>
-<td><code>"trace"</code></td>
-<td>Trace on every supported Python version</td>
-</tr>
-<tr>
-<td><code>sample_rate</code></td>
-<td><code>None</code></td>
-<td>Target samples/sec; Scalene and Tachyon 1000</td>
-</tr>
-<tr>
-<td><code>memory</code></td>
-<td><code>False</code></td>
-<td>Request Python-driver memory metrics</td>
-</tr>
-<tr>
-<td><code>gpu</code></td>
-<td><code>False</code></td>
-<td>Request <a href="../gpu/">GPU</a> metrics with Scalene; Trace warns</td>
-</tr>
-<tr>
-<td><code>spark</code></td>
-<td><code>False</code></td>
-<td>Enable lazy Spark observation; requires existing PySpark</td>
-</tr>
-<tr>
-<td><code>notebooks</code></td>
-<td><code>True</code></td>
-<td>Capture supported notebook sources</td>
-</tr>
-<tr>
-<td><code>display</code></td>
-<td><code>"end"</code></td>
-<td>Also <code>"cell"</code>, <code>"cell-summary"</code>, or <code>"none"</code></td>
-</tr>
-<tr>
-<td><code>include</code></td>
-<td>automatic</td>
-<td>Project packages/paths to include</td>
-</tr>
-<tr>
-<td><code>exclude</code></td>
-<td>empty</td>
-<td>Project packages/paths to exclude</td>
-</tr>
-<tr>
-<td><code>root</code></td>
-<td>discovered</td>
-<td>Project source boundary</td>
-</tr>
-<tr>
-<td><code>output</code></td>
-<td><code>None</code></td>
-<td>Explicit report path; otherwise use a temporary file</td>
-</tr>
-</tbody>
-</table>
-<p><code>sample_rate</code> sets a target. The achieved samples per second can differ
-depending on operating-system timer resolution and scheduling settings, as
-well as workload and collection overhead. The report shows the measured rate.</p>
-<p><code>output</code> controls the destination used when displaying in a browser. With
-<code>display="none"</code>, save explicitly with <code>session.save(...)</code>.</p>
-<p>Full reports display inline automatically in notebooks and open a browser
-elsewhere. Choose a destination when showing a report with
-<code>session.show(inline=True)</code> or <code>session.show(inline=False)</code>; <code>inline</code> is not a
-session or project configuration option.</p>
-<p>See the <a href="../../api/configuration/config/">configuration API</a> for the definitive
-signatures.</p>
-<p>For a compact inline overview after each notebook cell, set
-<code>display="cell-summary"</code>. This mode shows only the latest cell's measurements;
-open the cumulative report explicitly with <code>session.show()</code> after stopping.
-See <a href="../notebooks/#debug-cell-by-cell">cell-by-cell debugging</a> for an example.</p>
+<p>Each session rereads the project settings. Use <code>root</code> to set the project
+boundary and <code>include</code> or <code>exclude</code> to limit source collection. See
+<a href="../../api/configuration/config/">Config</a> for all options and defaults.</p>
 
 
 

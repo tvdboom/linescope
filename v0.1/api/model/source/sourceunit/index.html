@@ -834,6 +834,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2781,8 +2809,7 @@
 
 
 <h1 id="sourceunit">SourceUnit</h1>
-<p>Access complete captured source through <code>result.sources</code>. Snapshot identifiers
-connect source text to measurements and navigation links.</p>
+<p>Source snapshots in <code>result.sources</code>, keyed by their identifiers.</p>
 <p><a href="" id="SourceUnit"></a></p>
 <div class='sign'><em>dataclass</em> linescope.model.<strong style='color:#0f766e'>SourceUnit</strong><span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/model.py#L117>[source]</a></span></div>
 
@@ -2810,6 +2837,18 @@ connect source text to measurements and navigation links.</p>
 <strong>kind : str | <a class="autorefs autorefs-internal" href="../../options/sourcekind/#sourcekind">SourceKind</a></strong><br></p>
 <div class="param">
 <p>Source category normalized to <a class="autorefs autorefs-internal" href="../../options/sourcekind/#sourcekind">SourceKind</a> at construction.</p>
+</div>
+<p><a href="" id="sourceunit-cell_number"></a>
+<strong>cell_number : int | None</strong><br></p>
+<div class="param">
+<p>One-based position in the original notebook, counting all cell types.
+None means the frontend did not expose an unambiguous position.</p>
+</div>
+<p><a href="" id="sourceunit-cell_id"></a>
+<strong>cell_id : str | None</strong><br></p>
+<div class="param">
+<p>Frontend notebook cell identifier, when available. Retain this identity
+across edits without treating execution counts as notebook positions.</p>
 </div>
 </td>
 </tr>

@@ -834,6 +834,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2868,11 +2896,10 @@
 
 
 <h1 id="session">Session</h1>
-<hr />
 <p><a href="" id="Session"></a></p>
 <div class='sign'><em>class</em> linescope.api.<strong style='color:#0f766e'>Session</strong>(config=None, **options)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L48>[source]</a></span></div>
 
-<p>Collect one source profiling run and render portable HTML.</p>
+<p>Collect source measurements and render an HTML report.</p>
 <table class="table_params">
 <tr>
 <td class="td_title"><strong>Parameters</strong></td>
@@ -2900,8 +2927,8 @@
 <p><a href="" id="session-result"></a>
 <strong>result : <a class="autorefs autorefs-internal" href="../../model/results/profileresult/#profileresult">ProfileResult</a></strong><br></p>
 <div class="param">
-<p>Complete normalized result containing captured source, the run tree,
-measurements, capabilities, and diagnostics. Finalized by <code>stop()</code>.</p>
+<p>Captured source, measurements, child runs, and warnings. Finalized by
+<code>stop()</code>.</p>
 </div>
 <p><a href="" id="session-state"></a>
 <strong>state : <a class="autorefs autorefs-internal" href="../../model/options/sessionstate/#sessionstate">SessionState</a></strong><br></p>
@@ -2915,7 +2942,7 @@ measurements, capabilities, and diagnostics. Finalized by <code>stop()</code>.</
 <div class="admonition info">
 <p class="admonition-title">See Also</p>
 <p><a class="autorefs autorefs-internal" href="../../configuration/config/#config">Config</a><br>    <div style='margin: -1em 0 0 1.2em'>Configure a single profiling session.</div></p>
-<p><a class="autorefs autorefs-internal" href="../profile/#profile">profile</a><br>    <div style='margin: -1em 0 0 1.2em'>Create a context-managed session using explicit <a class="autorefs autorefs-internal" href="../../configuration/config/#config">Config</a> options.</div></p>
+<p><a class="autorefs autorefs-internal" href="../profile/#profile">profile</a><br>    <div style='margin: -1em 0 0 1.2em'>Create a session with <a class="autorefs autorefs-internal" href="../../configuration/config/#config">Config</a> options.</div></p>
 <p><a class="autorefs autorefs-internal" href="../../model/results/profileresult/#profileresult">ProfileResult</a><br>    <div style='margin: -1em 0 0 1.2em'>Combine portable source snapshots with backend-independent run data.</div></p>
 </div>
 <p><br></p>
@@ -2957,7 +2984,7 @@ measurements, capabilities, and diagnostics. Finalized by <code>stop()</code>.</
 </table>
 <p><br></p>
 <p><a href="" id="session-start"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>start</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L196>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>start</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L197>[source]</a></span></div>
 
 <p>Begin collection and install configured notebook and Spark observers.</p>
 <table class="table_params">
@@ -2973,7 +3000,7 @@ measurements, capabilities, and diagnostics. Finalized by <code>stop()</code>.</
 </table>
 <p><br><br></p>
 <p><a href="" id="session-stop"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>stop</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L547>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>stop</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L552>[source]</a></span></div>
 
 <p>Finalize measurements and restore instrumentation.</p>
 <p>Display the completed report when configured and retain the complete
@@ -2982,7 +3009,7 @@ result representation. Repeated calls do nothing without redisplay.</p>
 <p>The completed result remains accessible if report display fails.</p>
 <p><br><br></p>
 <p><a href="" id="session-html"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>html</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L629>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>html</strong>()<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L634>[source]</a></span></div>
 
 <p>Return the complete self-contained report as HTML.</p>
 <table class="table_params">
@@ -2998,7 +3025,7 @@ result representation. Repeated calls do nothing without redisplay.</p>
 </table>
 <p><br><br></p>
 <p><a href="" id="session-save"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>save</strong>(path)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L648>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>save</strong>(path)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L653>[source]</a></span></div>
 
 <p>Write an HTML snapshot without opening a browser.</p>
 <table class="table_params">
@@ -3024,7 +3051,7 @@ result representation. Repeated calls do nothing without redisplay.</p>
 </table>
 <p><br><br></p>
 <p><a href="" id="session-show"></a></p>
-<div class='sign'><em>method</em> <strong style='color:#0f766e'>show</strong>(inline=None)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L667>[source]</a></span></div>
+<div class='sign'><em>method</em> <strong style='color:#0f766e'>show</strong>(inline=None)<span style='float:right'><a href=https://github.com/tvdboom/linescope/blob/main/src/linescope/api.py#L672>[source]</a></span></div>
 
 <p>Open a browser report or display it inside a notebook cell.</p>
 <p>Return None so notebook cells display only the report. Use <code>html()</code>

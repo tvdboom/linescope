@@ -832,6 +832,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user_guide/ai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI suggestions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2770,128 +2798,78 @@
 
 
 <h1 id="frequently-asked-questions">Frequently asked questions</h1>
-<hr />
-<p>Here we try to give answers to some questions that have popped up regularly. If
-you have any other questions, don't hesitate to create a new
-<a href="https://github.com/tvdboom/linescope/discussions">discussion</a>!</p>
 <details class="faq">
 <summary>Which backend should I choose?</summary>
-<p>Trace is the default and records exact execution counts and line timings.
-Choose Scalene for CPU sampling or supported GPU measurements, or Tachyon
-for sampling on Python 3.15. All three support optional process RAM and
-retained Python allocation tracking. See
-<a href="../user_guide/backends/">backends</a> for their scope and tradeoffs.</p>
+<p>Use Trace for exact execution counts, Scalene for sampling or GPU metrics,
+and Tachyon for sampling on Python 3.15. See
+<a href="../user_guide/backends/">backends</a>.</p>
 </details>
 <details class="faq">
-<summary>Do I need to change my script to profile it?</summary>
-<p>No. Run an existing script or importable module through the CLI:</p>
-<div class="language-console highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="go">linescope --output report.html your_script.py</span>
-<span class="linenos" data-linenos="2 "></span><span class="go">linescope --output report.html -m your_package.your_module</span>
-</code></pre></div>
-<p>Put LineScope options before the script path; arguments after the path go
-to your script. To profile only part of a workload, use the <code>profile</code>
-context manager. See <a href="../getting_started/#usage">getting started</a>.</p>
+<summary>Do I need to edit my script?</summary>
+<p>Run <code>linescope your_script.py</code> or <code>linescope -m your_package.your_module</code>.
+Use the <code>profile</code> context manager to measure only part of the program.</p>
 </details>
 <details class="faq">
-<summary>Where is time spent inside pandas, NumPy, or other libraries shown?</summary>
-<p>Library work is attributed to the nearest relevant project line, such as
-the call that enters the library. Reports keep your source in view and
-hide third-party internals. This includes time waiting for I/O or native
-code; line time is not a separate CPU counter for each dependency. See
+<summary>Where is time inside pandas or NumPy shown?</summary>
+<p>Library and I/O work is attributed to the calling project line.
+Third-party source is hidden. See
 <a href="../user_guide/backends/#profiling-scope">profiling scope</a>.</p>
 </details>
 <details class="faq">
-<summary>Does a missing time mean a line never ran?</summary>
-<p>No. Sampling may miss short lines. Hit counts are shown only when
-measured by the backend; samples are not execution counts. Unavailable
-measurements use a dash.</p>
+<summary>Does missing time mean a line never ran?</summary>
+<p>No. Sampling can miss short lines. A dash means unavailable; samples are
+observations, not execution counts.</p>
 </details>
 <details class="faq">
-<summary>Will profiling make my program slower?</summary>
-<p>Profiling adds overhead. Trace observes every line event and can affect
-tight Python loops noticeably. Sampling avoids recording every event,
-but can miss brief operations. Memory collection and live notebook reports
-add work too. Compare results with the same backend and inputs, and check
-improvements with an unprofiled run. See
-<a href="../user_guide/backends/#performance">performance</a>.</p>
+<summary>Why can a function have time but no call count?</summary>
+<p>Profiling may have started inside it, after its entry. Its measured time
+stays in the report; Calls and Avg / call are unavailable.</p>
 </details>
 <details class="faq">
-<summary>Where does the report open?</summary>
-<p>Reports display inside notebook cells automatically and open a browser
-elsewhere. Choose the destination with <code>session.show(inline=True)</code> or
-<code>session.show(inline=False)</code>. Use <code>display="cell-summary"</code> for a compact
-inline overview after each cell while debugging. Use <code>display="none"</code> to
-suppress automatic display and <code>session.save("report.html")</code> to keep a
-file explicitly.</p>
+<summary>How much overhead does profiling add?</summary>
+<p>Trace can noticeably slow tight loops. Memory tracking and live notebook
+reports add work too. Compare runs with the same settings and verify gains
+without the profiler. See <a href="../user_guide/backends/#performance">performance</a>.</p>
 </details>
 <details class="faq">
-<summary>Can I profile several notebook cells in one report?</summary>
-<p>Yes. Call <code>profile.start()</code> before the cells you want to measure and
-<code>profile.stop()</code> after them. The default produces one cumulative report
-at stop. Use <code>display="cell"</code> for live cumulative reports or
-<code>display="cell-summary"</code> for each cell's own compact overview. See
-<a href="../user_guide/notebooks/#profile-several-cells">notebooks</a>.</p>
+<summary>How do I save without opening a report?</summary>
+<p>Set <code>display="none"</code>, then call <code>session.save("report.html")</code>.
+Reports display inline in notebooks by default and in a browser elsewhere.</p>
 </details>
 <details class="faq">
-<summary>What do the memory measurements include?</summary>
-<p>Enable <code>memory=True</code> or <code>--memory</code> to collect process RAM and net retained
-Python allocation changes. RAM includes native library buffers and
-profiler overhead; allocation tracking covers traced Python allocations.
-These values measure different things and should not be added together.
-Separate worker processes, Spark executors, and GPU memory are outside
-driver RAM measurements. See <a href="../user_guide/backends/#memory">memory</a>.</p>
+<summary>Can I profile several notebook cells?</summary>
+<p>Start with <code>profile.start()</code>, run the cells, then call <code>profile.stop()</code>.
+See <a href="../user_guide/notebooks/#profile-several-cells">notebook display modes</a>.</p>
 </details>
 <details class="faq">
-<summary>Can I collect GPU metrics?</summary>
-<p>Yes. Enable <code>gpu=True</code> or <code>--gpu</code> with Scalene on a supported device.
-See <a href="../user_guide/gpu/">GPU</a>. Trace and Tachyon do not provide GPU metrics.
-Trace warns and continues Python profiling if GPU collection is requested;
-Tachyon rejects the request.</p>
+<summary>What does memory include?</summary>
+<p>Process RAM includes native buffers and profiler overhead. Retained Python
+allocations are measured separately; do not add them to RAM. Workers and
+GPU memory are outside driver RAM. See
+<a href="../user_guide/backends/#memory">memory</a>.</p>
 </details>
 <details class="faq">
-<summary>Does LineScope trigger extra Spark actions?</summary>
-<p>No. It observes the actions your workload already performs and never
-forces <code>count</code>, <code>collect</code>, or another action to measure a lazy
-transformation. It does not create a Spark session. See
-<a href="../user_guide/spark/#lazy-execution">lazy execution</a>.</p>
+<summary>Does profiling trigger Spark actions?</summary>
+<p>No. It observes existing actions. Parallel task time can exceed driver wall
+time, and executor Python lines are not profiled. See
+<a href="../user_guide/spark/">Spark</a>.</p>
 </details>
 <details class="faq">
-<summary>Why can a Spark task total exceed elapsed time?</summary>
-<p>Tasks execute concurrently. Summed executor/task time is cumulative
-work, while wall time is elapsed time observed by the driver. These
-measurements are labeled separately.</p>
+<summary>Are Databricks child notebooks profiled?</summary>
+<p>Python children called through <code>dbutils.notebook.run</code> are collected and
+merged by default. This needs LineScope in the child environment and
+workspace permissions. See <a href="../user_guide/notebooks/#databricks">Databricks</a>.</p>
 </details>
 <details class="faq">
-<summary>Does it profile Python UDFs on Spark executors?</summary>
-<p>LineScope profiles driver Python and available Spark execution context.
-Separate executor Python processes require their own instrumentation
-and correlation; driver measurements do not include their line profiles.</p>
-</details>
-<details class="faq">
-<summary>Does a child Databricks notebook get deep profiling automatically?</summary>
-<p>Yes, by default for Python notebooks called with <code>dbutils.notebook.run</code>
-while profiling. LineScope collects child source and line measurements
-separately, then merges them into the parent report. This needs LineScope
-in the child environment and workspace export/create/delete permissions.
-Use <code>child_notebooks=False</code> for parent-side observation only. Collection
-limitations appear as warnings; see
-<a href="../user_guide/notebooks/#dbutilsnotebookrun">Databricks</a>.</p>
-</details>
-<details class="faq">
-<summary>Why are some function calls not clickable in the report?</summary>
-<p>LineScope links a call only when its project definition can be resolved
-conservatively. Dynamic dispatch, runtime imports, ambiguous names, and
-third-party calls can remain unlinked. The line's available measurements
-remain visible. See
+<summary>Why are some calls not clickable?</summary>
+<p>Dynamic dispatch, ambiguous definitions, and third-party calls may not have
+a resolvable project target. See
 <a href="../user_guide/reports/#source-navigation">source navigation</a>.</p>
 </details>
 <details class="faq">
-<summary>Can I open reports offline?</summary>
-<p>Yes. HTML reports contain their own assets and source snapshots, so they
-work without a server or the original project files. Editing or deleting
-the original source does not change a saved report. Review captured source
-before sharing; see
-<a href="../user_guide/reports/#saving-and-sharing">saving and sharing</a>.</p>
+<summary>Can I share a report or open it offline?</summary>
+<p>Reports embed their source and assets. They work without the original
+project or a server. Review captured source for private data before sharing.</p>
 </details>
 
 
