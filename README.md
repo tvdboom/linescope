@@ -36,13 +36,17 @@
 
 <br>
 
-## LineScope
+💡 Introduction
+---------------
 
 Profile Python source line by line, including notebook cells and Spark actions.
 Reports contain source snapshots, timings, memory measurements, and definition
 links in one HTML file. Library work is attributed to the calling project line.
 
-## Install
+<br>
+
+📦 Install
+----------
 
 Python 3.11–3.15 is supported. Install in your script or notebook's environment:
 
@@ -65,9 +69,12 @@ uv pip install -U git+https://github.com/tvdboom/linescope.git@main
 Spark and Databricks use the runtime's PySpark and SDK. Enable Spark observation
 with `spark=True` or `--spark`.
 
-## Use
+<br>
 
-### Terminal
+🚀 Use
+------
+
+### 💻 Terminal
 
 ```console
 linescope --memory --output report.html your_script.py
@@ -77,7 +84,7 @@ linescope --output report.html -m your_package.your_module
 The report opens in a browser. Add `--display none` to save without opening it.
 Put profiler options before the target; subsequent arguments go to your program.
 
-### Python
+### 🐍 Python
 
 ```python
 from linescope import profile
@@ -91,7 +98,7 @@ session.save("report.html")
 Trace is the default. Select `backend="scalene"` for sampling or GPU collection,
 or `backend="tachyon"` for sampling on Python 3.15.
 
-### Notebook
+### 📓 Notebook
 
 ```python
 %load_ext linescope
@@ -103,12 +110,22 @@ or `backend="tachyon"` for sampling on Python 3.15.
 total = sum(value * value for value in range(100_000))
 ```
 
-## Documentation
+<br>
 
-- [Getting started](https://tvdboom.github.io/linescope/latest/getting_started/)
-- [User guide](https://tvdboom.github.io/linescope/latest/user_guide/introduction/)
-- [Notebooks and Databricks](https://tvdboom.github.io/linescope/latest/user_guide/notebooks/)
-- [Spark](https://tvdboom.github.io/linescope/latest/user_guide/spark/)
-- [AI suggestions](https://github.com/tvdboom/linescope/blob/master/docs_sources/user_guide/ai.md)
-- [API reference](https://tvdboom.github.io/linescope/latest/api/configuration/config/)
-- [CLI reference](https://tvdboom.github.io/linescope/latest/cli/linescope/)
+📘 Documentation
+----------------
+
+**Relevant links** | |
+--- | ---
+⭐ **[About](https://tvdboom.github.io/linescope/latest/about/)** | See what LineScope measures and how reports present it.
+🚀 **[Getting started](https://tvdboom.github.io/linescope/latest/getting_started/)** | Install LineScope and generate your first report.
+👨‍💻 **[User guide](https://tvdboom.github.io/linescope/latest/user_guide/introduction/)** | Choose a backend, configure profiling, and read reports.
+📓 **[Notebooks and Databricks](https://tvdboom.github.io/linescope/latest/user_guide/notebooks/)** | Profile individual cells or a whole notebook session.
+⚡ **[Spark](https://tvdboom.github.io/linescope/latest/user_guide/spark/)** | Trace Spark actions back to source lines and interpret plan metrics.
+✨ **[AI suggestions](https://github.com/tvdboom/linescope/latest/docs_sources/user_guide/ai.md)** | Request performance suggestions for profiled code from a report.
+🎛️ **[API reference](https://tvdboom.github.io/linescope/latest/api/configuration/config/)** | Look up Python APIs, configuration, and result models.
+💻 **[CLI reference](https://tvdboom.github.io/linescope/latest/cli/linescope/)** | Look up command-line options for profiling scripts and modules.
+❔ **[FAQ](https://tvdboom.github.io/linescope/latest/faq/)** | Find answers to common profiling questions.
+🔧 **[Contributing](https://tvdboom.github.io/linescope/latest/development/)** | Set up a development environment and run the project checks.
+🌳 **[Dependencies](https://tvdboom.github.io/linescope/latest/dependencies/)** | Review required packages and optional integrations.
+📃 **[License](https://tvdboom.github.io/linescope/latest/license/)** | Read the MIT license terms.
