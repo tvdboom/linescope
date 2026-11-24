@@ -92,7 +92,13 @@ def test_unmeasured_cell_shows_source_and_next_cell_collects_metrics(
     shown.assert_called_once()
     document = ReportDOM(shown.call_args.args[0].data).root
     assert document.find_all("code")[0].text() == "pass"
-    assert [element.text() for element in document.find_all("td")] == ["1", "—", "—", "pass"]
+    assert [element.text() for element in document.find_all("td")] == [
+        "1",
+        "—",
+        "—",
+        "—",
+        "pass",
+    ]
     shown.reset_mock()
     assert observer._cell_started == 0
     assert observer._active

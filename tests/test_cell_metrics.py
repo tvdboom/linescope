@@ -138,6 +138,7 @@ def test_cell_rendering_escapes_sources_and_shows_all_rows(metrics):
     result = ProfileResult(
         ProfileRun(
             lines=rows,
+            elapsed_ns=1000,
             status=RunStatus.FAILED,
             spark_executions=[SparkExecution("action")],
             children=[ProfileRun()],

@@ -149,7 +149,7 @@ def test_sampled_cell_preserves_unknown_counts_and_memory_baselines():
     assert "Samples" in headings
     assert "Hits" not in headings
     values = [element.text() for element in dom.find_all("td")]
-    assert values == ["1", "—", "3", "—", "—", "answer = 42"]
+    assert values == ["1", "—", "—", "3", "—", "—", "answer = 42"]
     assert dom.find_all("td")[0].attributes["title"] == "cell:1"
     previous.lines[0].samples = 10
     assert (
@@ -187,9 +187,9 @@ def test_cell_delta_preserves_first_zero_observations(metric: str):
     assert snapshot.root_run.lines == [observed]
     document = ReportDOM(render_cell_summary(snapshot, cell=source)).root
     values = [element.text() for element in document.find_all("td")]
-    assert values[1 if metric == "wall_time_ns" else 2] != "—"
+    assert values[1 if metric == "wall_time_ns" else 3] != "—"
     if metric != "wall_time_ns":
-        assert values[2] == "0"
+        assert values[3] == "0"
     assert current == before
 
 
@@ -225,7 +225,13 @@ def test_compact_renderer_shows_all_rows_and_escapes_source_origins():
     assert len(dom.find_all("tbody")[0].find_all("tr")) == 8
     table = dom.find_all("table")[0]
     assert table.attributes["aria-label"] == "LineScope cell 8: 8 source lines"
-    assert [header.text() for header in table.find_all("th")] == ["", "Time", "Hits", "Source"]
+    assert [header.text() for header in table.find_all("th")] == [
+        "",
+        "Time",
+        "Time %",
+        "Hits",
+        "Source",
+    ]
     line_header = table.find_all("th")[0]
     assert line_header.attributes["aria-label"] == "Line number"
     assert "aria-sort" not in line_header.attributes
@@ -311,7 +317,7 @@ def test_compact_sorters_use_raw_values_and_restore_source_order(
     table = document.find_all("table")[0]
     headers = table.find_all("th")
     sorters = table.find_all("button", css="table-sort")
-    expected = ["time"]
+    expected = ["time", "time-percent"]
     if capabilities.sample_counts:
         expected.append("samples")
     if capabilities.hit_counts:
@@ -492,7 +498,7 @@ def test_compact_all_lines_follow_source_line_order(metric: str):
     ]
     if metric != "wall_time_ns":
         assert [
-            rows[number - 1].find_all("td")[2].text() for number in [1, 5, 19, 25, 27, 28]
+            rows[number - 1].find_all("td")[3].text() for number in [1, 5, 19, 25, 27, 28]
         ] == ["10", "20", "50", "40", "30", "60"]
         assert all(row.find_all("td")[1].text() == "—" for row in rows)
     assert rows[1].find_all("td")[1].text() == "—"
@@ -530,11 +536,12 @@ def test_compact_keeps_zero_samples_and_called_source_context():
     ]
     assert [row.find_all("td")[0].text() for row in rows] == ["3", "4", "1", "2"]
     assert not document.find_all("tr", css="ls-cell-gap")
-    assert rows[1].find_all("td")[2].text() == "0"
+    assert rows[1].find_all("td")[3].text() == "0"
     assert rows[1].find_all("td")[1].text() != "—"
     assert rows[1].attributes["style"] == "--heat:0.00000"
     assert [element.text() for element in rows[0].find_all("td")] == [
         "3",
+        "—",
         "—",
         "—",
         "—",
@@ -612,7 +619,7 @@ def test_compact_collapses_source_gaps_without_adding_table_rows(blank_count: in
     ]
     gaps = document.find_all("tr", css="ls-cell-gap")
     assert gaps == [rows[1], rows[3]]
-    assert all(len(row.find_all("td")) == 7 for row in rows)
+    assert all(len(row.find_all("td")) == 8 for row in rows)
     assert rows[1].find_all("td")[0].attributes["title"] == (
         f"{blank_count} source line{'s' if blank_count != 1 else ''} "
         f"omitted before line {blank_count + 4}"
@@ -621,8 +628,8 @@ def test_compact_collapses_source_gaps_without_adding_table_rows(blank_count: in
         f"1 source line omitted before line {blank_count + 7}"
     )
     assert rows[4].find_all("td")[0].attributes["title"] == (f"{helper.path}:{blank_count + 21}")
-    assert rows[1].find_all("td")[2].text() == "0"
-    assert rows[2].find_all("td")[2].text() == "—"
+    assert rows[1].find_all("td")[3].text() == "0"
+    assert rows[2].find_all("td")[3].text() == "—"
     assert (
         document.find_all("table")[0].attributes["aria-label"] == "LineScope cell: 5 source lines"
     )
@@ -714,7 +721,7 @@ def test_compact_hides_blank_comment_and_docstring_rows(
     assert [row.find_all("code")[0].text() for row in rows] == [
         "\n".join(text.splitlines()[start - 1 : end]) for start, end in ranges
     ]
-    assert all(row.find_all("td")[2].text() == "0" for row in rows)
+    assert all(row.find_all("td")[3].text() == "0" for row in rows)
     assert "Unavailable" not in "".join(row.text() for row in rows)
     complete = ReportDOM(render_html(result)).root.find_all("tr", css="source-row")
     assert [int(row.attributes["data-line"]) for row in complete] == list(
@@ -772,7 +779,7 @@ def test_compact_retains_measurements_with_unavailable_source():
         "Unavailable",
         "Unavailable",
     ]
-    assert [row.find_all("td")[2].text() for row in rows] == ["—", "0", "1"]
+    assert [row.find_all("td")[3].text() for row in rows] == ["—", "0", "1"]
 
 
 def test_compact_time_heat_matches_full_report_and_leaves_unknowns_uncolored():

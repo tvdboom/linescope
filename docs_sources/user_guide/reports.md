@@ -8,7 +8,7 @@ relative indentation. The entire location label, such as
 from a continuation line. Each measurement describes the line where it was
 collected.
 
-![Report overview](../img/report.jpg)
+![Overview with line times and runtime percentages](../img/report.jpg)
 
 ## Views
 
@@ -52,6 +52,7 @@ The selected [collector](backends.md): Trace, Scalene, Tachyon, or a custom one.
 | Column | Meaning |
 | --- | --- |
 | Time | Attributed line time; estimated with sampling |
+| Time % | Time divided by the total profiled elapsed wall time |
 | Samples | Observations, not execution counts |
 | Hits | Recorded executions |
 | Avg / hit | Time divided by hits |
@@ -63,6 +64,15 @@ The selected [collector](backends.md): Trace, Scalene, Tachyon, or a custom one.
 | Source | Captured code |
 
 A dash means unavailable. Zero samples do not prove a line never ran.
+
+**Time %** appears immediately after **Time** in the overview, source views,
+and file and function summaries. For example, 12 seconds in a 60-second run
+shows **20.0%**. Every percentage uses the full run's **Elapsed wall time**,
+including rows from child profiles. Compact notebook cell results use that
+cell's elapsed wall time. Unmeasured time or a missing positive run duration
+produces a dash; a measured zero shows **0.0%**. Small positive shares below
+0.1% show **<0.1%**. Percentages need not sum to 100%: some elapsed time may
+be unattributed, and overlapping work can produce totals above 100%.
 
 In **Functions**, **Time** totals a function's own lines across all calls,
 excluding other project functions it calls. **Avg / call** divides Time by
@@ -83,7 +93,7 @@ attributed to the calling project line.
 
 ## Source navigation
 
-![Source view](../img/source.jpg)
+![Source heatmap with Time % and memory measurements](../img/source.jpg)
 
 Select an underlined name to open its definition. Ambiguous definitions and
 third-party calls stay unlinked. Browser back and forward retrace navigation.

@@ -100,10 +100,11 @@ def test_shared_columns_keep_order_and_extra_metrics(
     document = ReportDOM(render_html(result)).root
     count_headers = ["Samples"] if sampled else []
     expected_headers = {
-        "overview": ["Time", "Location", *count_headers, "Source"],
-        "files": ["Time", "Location", *count_headers, "Kind", "Lines"],
+        "overview": ["Time", "Time %", "Location", *count_headers, "Source"],
+        "files": ["Time", "Time %", "Location", *count_headers, "Kind", "Lines"],
         "functions": [
             "Time",
+            "Time %",
             "Calls",
             "Avg / call",
             "Location",
@@ -116,11 +117,11 @@ def test_shared_columns_keep_order_and_extra_metrics(
         assert [header.text() for header in table.find_all("th")] == expected
         assert all(len(cell_values(row)) == len(expected) for row in table.find_all("tr")[1:])
         if sampled and page_id == "functions":
-            assert cell_values(table.find_all("tr")[1])[1:3] == ["—", "—"]
+            assert cell_values(table.find_all("tr")[1])[2:4] == ["—", "—"]
         elif sampled:
-            assert cell_values(table.find_all("tr")[1])[2] == ("3" if known_samples else "—")
+            assert cell_values(table.find_all("tr")[1])[3] == ("3" if known_samples else "—")
 
-    shared = ["", "Time", *(["Samples"] if known_samples else [])]
+    shared = ["", "Time", "Time %", *(["Samples"] if known_samples else [])]
     source_table = document.find_all("table", css="source-table")[0]
     extras = [
         *([] if sampled else ["Hits", "Avg / hit"]),
@@ -222,7 +223,7 @@ def test_hotspot_locations_allow_content_sizing(name: str, *, sampled: bool):
     document = ReportDOM(render_html(result)).root
     table = document.find_all("table", css="hot-lines")[0]
     row = table.find_all("tbody")[0].find_all("tr")[0]
-    location = row.find_all("td")[1]
+    location = row.find_all("td")[2]
     assert location.text() == f"{name} · cell 2:1"
     assert not location.find_all("br")
     link = location.find_all("a")[0]
@@ -234,7 +235,7 @@ def test_hotspot_locations_allow_content_sizing(name: str, *, sampled: bool):
     location_style = {}
     for selectors, declarations in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
         if any(
-            selector.strip() in {".hot-lines th:nth-child(2)", ".hot-lines td:nth-child(2)"}
+            selector.strip() in {".hot-lines th:nth-child(3)", ".hot-lines td:nth-child(3)"}
             for selector in selectors.split(",")
         ):
             location_style.update(

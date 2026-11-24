@@ -19,6 +19,8 @@ from linescope.render.html import (
     _bytes,
     _count,
     _heat,
+    _percent,
+    _percentage,
     _sort_header,
     _sort_values,
     _source_name,
@@ -238,9 +240,10 @@ def render_cell_summary(
     line numbers with a thicker divider and a line-number tooltip. Keep
     unobserved statements, preserve known zero counts, and display unknown
     metrics as em dashes. Return an empty string when no visible rows remain.
-    Start with a narrow, unnamed line-number column followed by Time. Apply the
-    full report's red time heatmap and keep complete statements in
-    the final column without wrapping or notebook-theme code boxes. Scroll
+    Start with a narrow, unnamed line-number column followed by Time and its
+    percentage of this cell's elapsed wall time. Apply the full report's red
+    time heatmap and keep complete statements in the final column without
+    wrapping or notebook-theme code boxes. Scroll
     horizontally when needed. Keep diagnostics in the result and scope every
     CSS rule to this fragment so the surrounding notebook retains its own
     layout and theme. Use the full report's arrows to sort metric columns in
@@ -279,7 +282,7 @@ def render_cell_summary(
         f"LineScope cell {execution_count}" if execution_count is not None else "LineScope cell"
     )
     label += f": {len(rows)} source lines"
-    columns = [("Time", "time")]
+    columns = [("Time", "time"), ("Time %", "time-percent")]
     if result.capabilities.sample_counts:
         columns.append(("Samples", "samples"))
     if result.capabilities.hit_counts:
@@ -296,6 +299,7 @@ def render_cell_summary(
             if result.capabilities.sampled
             else "Python line time; red shading indicates time hotspots"
         ),
+        "Time %": "Time as a percentage of this cell's profiled elapsed wall time",
         "Source": "Sort by line number",
         "Mem Change": "Observed process-memory change during this cell",
         "Python retained": "Net retained Python allocation change, attributed to its source line",
@@ -357,10 +361,12 @@ def render_cell_summary(
             )
             location = f"{location}; {context}" if location else context
         origin = f' title="{escape(location)}" aria-label="{escape(location)}"' if location else ""
-        raw: dict[str, str | int | None] = {
+        percentage = _percentage(line.wall_time_ns, run.elapsed_ns)
+        raw: dict[str, str | int | float | None] = {
             "order": order,
             "line": number,
             "time": line.wall_time_ns,
+            "time-percent": percentage,
             "samples": line.samples,
             "hits": line.hits,
             "memory": line.ram.delta_bytes if line.ram else None,
@@ -389,6 +395,7 @@ def render_cell_summary(
                 ),
                 f'<td class="ls-cell-line-number"{origin}>{line_range}</td>',
                 f'<td class="ls-cell-number">{_time(line.wall_time_ns)}</td>',
+                f'<td class="ls-cell-number">{_percent(percentage)}</td>',
                 *(
                     [f'<td class="ls-cell-number">{_count(line.samples)}</td>']
                     if result.capabilities.sample_counts

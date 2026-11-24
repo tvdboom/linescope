@@ -520,11 +520,12 @@ def test_sampling_counts_in_all_report_views_and_serialization(known):
     for page_id in ("overview", "files"):
         page = document.find_all("section", id=page_id)[0]
         table = page.find_all("table")[0]
-        assert table.find_all("th")[2].text() == "Samples"
-        assert cell_values(table.find_all("tr")[-1])[2] == expected
+        assert table.find_all("th")[3].text() == "Samples"
+        assert cell_values(table.find_all("tr")[-1])[3] == expected
     function_table = document.find_all("section", id="functions")[0].find_all("table")[0]
     assert [header.text() for header in function_table.find_all("th")] == [
         "Time",
+        "Time %",
         "Calls",
         "Avg / call",
         "Location",
@@ -533,6 +534,7 @@ def test_sampling_counts_in_all_report_views_and_serialization(known):
     ]
     assert cell_values(function_table.find_all("tr")[-1]) == [
         "10.00 ms",
+        "0.5%",
         "—",
         "—",
         "cell:1",
@@ -542,13 +544,13 @@ def test_sampling_counts_in_all_report_views_and_serialization(known):
     rows = document.find_all("tr", css="source-row")
     table = document.find_all("table", css="source-table")[0]
     assert [header.text() for header in table.find_all("thead")[0].find_all("th")] == (
-        ["", "Time", "Samples", "Source"] if known else ["", "Time", "Source"]
+        ["", "Time", "Time %", "Samples", "Source"] if known else ["", "Time", "Time %", "Source"]
     )
     assert cell_values(rows[1])[1] == "10.00 ms"
     assert cell_values(rows[2])[1] == "—"
     if known:
-        assert cell_values(rows[1])[2] == expected
-        assert cell_values(rows[2])[2] == "0"
+        assert cell_values(rows[1])[3] == expected
+        assert cell_values(rows[2])[3] == "0"
     assert "Target samples / sec" not in document.text()
     assert f"Measured samples / sec{'617.0' if known else '—'}" in document.text()
 
@@ -569,7 +571,7 @@ def test_merged_sampling_counts_add_without_mutating_originals():
         ProfileRun(lines=[parent], children=[child_run]), {unit.id: unit}, "scalene", capabilities
     )
     document = ReportDOM(render_html(result)).root
-    assert cell_values(document.find_all("tr", css="source-row")[0])[2] == "8"
+    assert cell_values(document.find_all("tr", css="source-row")[0])[3] == "8"
     assert parent.samples == 3
     assert child.samples == 5
     child.samples = None
@@ -579,9 +581,15 @@ def test_merged_sampling_counts_add_without_mutating_originals():
     assert [header.text() for header in table.find_all("th")] == [
         "",
         "Time",
+        "Time %",
         "Source",
     ]
-    assert cell_values(document.find_all("tr", css="source-row")[0]) == ["1", "3.0 µs", "work()"]
+    assert cell_values(document.find_all("tr", css="source-row")[0]) == [
+        "1",
+        "3.0 µs",
+        "—",
+        "work()",
+    ]
 
 
 @pytest.mark.parametrize("known", [False, True])

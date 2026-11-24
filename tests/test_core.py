@@ -279,7 +279,7 @@ class TestSession:
         document = ReportDOM(session.html()).root
         table = document.find_all("section", id="functions")[0].find_all("table")[0]
         assert {
-            row.find_all("td")[5].text(): row.find_all("td")[4].text()
+            row.find_all("td")[6].text(): row.find_all("td")[5].text()
             for row in table.find_all("tr")[1:]
         } == {"compact()": "1", "outer()": "8", "outer.inner()": "2", "Worker.task()": "2"}
 
@@ -346,7 +346,7 @@ class TestSession:
             for row in page.find_all("tr", css="heat-row")
             if row.attributes["data-name"] == "main"
         )
-        assert [cell.text() for cell in row.find_all("td")][1:3] == ["—", "—"]
+        assert [cell.text() for cell in row.find_all("td")][2:4] == ["—", "—"]
 
     def test_external_work_stays_on_calling_line(self, tmp_path, monkeypatch):
         """Verify external work stays on calling line.

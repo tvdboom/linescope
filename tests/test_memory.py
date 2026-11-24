@@ -342,13 +342,14 @@ def test_memory_columns_show_only_change_and_peak_and_keep_unknowns():
     assert [header.text() for header in table.find_all("th")] == [
         "",
         "Time",
+        "Time %",
         "Mem Change",
         "Peak Mem",
         "Source",
     ]
     rows = table.find_all("tr", css="source-row")
-    assert cell_values(rows[0]) == ["1", "—", "+100 B", "900 B", "first()"]
-    assert cell_values(rows[1]) == ["2", "—", "—", "—", "second()"]
+    assert cell_values(rows[0]) == ["1", "—", "—", "+100 B", "900 B", "first()"]
+    assert cell_values(rows[1]) == ["2", "—", "—", "—", "—", "second()"]
     assert "RAM after" not in document.text()
     assert "Python allocation Δ" not in document.text()
     assert "Driver memory" not in document.text()
@@ -645,7 +646,7 @@ def test_child_process_ram_is_not_added_to_parent():
     gradients = page.find_all("lineargradient")
     assert len({gradient.attributes["id"] for gradient in gradients}) == 2
     row = document.find_all("tr", css="source-row")[0]
-    assert cell_values(row)[2:4] == ["—", "1.2 KB"]
+    assert cell_values(row)[3:5] == ["—", "1.2 KB"]
     assert row.attributes["data-memory"] == ""
     assert row.attributes["data-heat-memory"] == "0.00000"
     assert result.root_run.lines[0].ram.rss_bytes == 200

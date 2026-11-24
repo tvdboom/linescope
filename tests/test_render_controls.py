@@ -331,9 +331,9 @@ def test_summary_columns_sort_and_heat_defaults_to_none(page_id: str, *, sampled
     sorters = table.find_all("button", css="table-sort")
     assert len(headings) == len(sorters)
     expected_keys = (
-        ["time", "count", "average", "line", "lines", "name"]
+        ["time", "time-percent", "count", "average", "line", "lines", "name"]
         if page_id == "functions"
-        else ["time", "name", *(["samples"] if sampled else []), "kind", "lines"]
+        else ["time", "time-percent", "name", *(["samples"] if sampled else []), "kind", "lines"]
     )
     assert [button.attributes["data-sort"] for button in sorters] == expected_keys
     for button in sorters:
@@ -432,7 +432,7 @@ def test_function_averages_keep_unknown_and_zero_measurements_distinct(
     row = next(
         row for row in page.find_all("tr", css="heat-row") if row.attributes["data-name"] == "zulu"
     )
-    assert cell_values(row)[2] == average
+    assert cell_values(row)[3] == average
     assert row.attributes["data-average"] == raw_average
 
 
@@ -454,6 +454,7 @@ def test_source_sorters_use_original_units_for_every_available_metric(*, sampled
     sorters = table.find_all("button", css="table-sort")
     assert [button.attributes["data-sort"] for button in sorters] == [
         "time",
+        "time-percent",
         *(["samples"] if sampled else ["hits", "average"]),
         "memory",
         "peak",

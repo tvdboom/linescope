@@ -21,18 +21,22 @@
 
 <table>
 <tr>
-<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/report.jpg" alt="LineScope overview with the most expensive source lines" width="100%" /></td>
-<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/source.jpg" alt="LineScope full-source heatmap with clickable function calls" width="100%" /></td>
+<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/report.jpg" alt="LineScope overview with expensive lines and their percentage of total runtime" width="100%" /></td>
+<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/source.jpg" alt="LineScope source heatmap with Time %, hits, and memory measurements" width="100%" /></td>
 </tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/functions.jpg" alt="LineScope function timings and source links" width="100%" /></td>
-<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/notebooks.jpg" alt="LineScope notebook session with captured cells" width="100%" /></td>
+<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/functions.jpg" alt="LineScope function timings, runtime percentages, calls, and source links" width="100%" /></td>
+<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/notebooks.jpg" alt="LineScope notebook source grouped by execution with line runtime percentages" width="100%" /></td>
 </tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/spark.jpg" alt="LineScope Spark actions and operator costs" width="100%" /></td>
-<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/files.jpg" alt="LineScope project source files and measured timings" width="100%" /></td>
+<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/spark.jpg" alt="LineScope Spark action summaries with wall time and separate operator costs" width="100%" /></td>
+<td><img src="https://raw.githubusercontent.com/tvdboom/linescope/master/images/files.jpg" alt="LineScope package files with measured time and percentage of total runtime" width="100%" /></td>
 </tr>
 </table>
+
+These reports use the Trace backend with the current Python, notebook, and
+local Spark examples. **Time %** shows each row's share of the full profiled
+elapsed wall time. Notebook cells appear together in the source view.
 
 <br>
 
@@ -40,8 +44,9 @@
 ---------------
 
 Profile Python source line by line, including notebook cells and Spark actions.
-Reports contain source snapshots, timings, memory measurements, and definition
-links in one HTML file. Library work is attributed to the calling project line.
+Reports contain source snapshots, timings and runtime percentages, memory
+measurements, and definition links in one HTML file. Library work is attributed
+to the calling project line.
 
 <br>
 

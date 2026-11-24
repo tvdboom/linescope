@@ -106,6 +106,7 @@ def test_notebook_overviews_group_cells_and_sum_metrics(
     notebook_row = next(row for row in rows if "Notebook" in row.text())
     assert cell_values(notebook_row) == [
         "3.0 µs",
+        "—",
         "report.ipynb",
         *(["3"] if sampled else []),
         "Notebook",
@@ -383,7 +384,7 @@ def test_grouped_cells_keep_their_own_collector_capabilities(
         "1000",
         "5000",
     ]
-    assert cell_values(last)[3:7] == ["—", "—", "+1.0 KB", "2.0 KB"]
+    assert cell_values(last)[4:8] == ["—", "—", "+1.0 KB", "2.0 KB"]
 
 
 def test_revised_cells_keep_both_snapshots(notebook_profile: ProfileResult):

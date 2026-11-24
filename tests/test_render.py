@@ -243,7 +243,7 @@ class TestSourceReport:
         assert [
             row.find_all("td", css="source-code")[0].text() for row in rows
         ] == unit.source.splitlines()
-        assert [cell_values(rows[3])[index] for index in (1, 2, 3)] == ["—", "0", "—"]
+        assert [cell_values(rows[3])[index] for index in (1, 3, 4)] == ["—", "0", "—"]
         assert "UNEXECUTED_SOURCE_MARKER" in rows[3].text()
 
     def test_hits_average_and_heat(self, result):
@@ -254,7 +254,7 @@ class TestSourceReport:
 
         """
         rows = source_rows(parse(result))
-        assert [cell_values(rows[2])[index] for index in (1, 2, 3)] == [
+        assert [cell_values(rows[2])[index] for index in (1, 3, 4)] == [
             "120.00 ms",
             "2",
             "60.00 ms",
@@ -614,6 +614,7 @@ class TestSourceReport:
 
         assert [header.text() for header in table.find_all("th")] == [
             "Time",
+            "Time %",
             count_header,
             "Avg / call",
             "Location",
@@ -630,8 +631,8 @@ class TestSourceReport:
             averages.get(count, ("—", "—")) if not capabilities.sampled else ("—", "—")
         )
         assert [cell_values(row) for row in rows] == [
-            ["70.00 ms", expected_count, expected_average[0], "main.py:1", "1", "foo()"],
-            ["50.00 ms", expected_count, expected_average[1], "main.py:2", "1", "bar()"],
+            ["70.00 ms", "7.0%", expected_count, expected_average[0], "main.py:1", "1", "foo()"],
+            ["50.00 ms", "5.0%", expected_count, expected_average[1], "main.py:2", "1", "bar()"],
         ]
         for row, line in zip(rows, [1, 2], strict=True):
             link = row.find_all("a")[0]
@@ -672,6 +673,7 @@ class TestSourceReport:
 
         assert [header.text() for header in table.find_all("th")] == [
             "Time",
+            "Time %",
             "Calls",
             "Avg / call",
             "Location",
@@ -679,9 +681,9 @@ class TestSourceReport:
             "Source",
         ]
         assert [cell_values(row) for row in table.find_all("tr")[1:]] == [
-            ["90.00 ms", "—", "—", "child.py:1", "2", "sampled()"],
-            ["70.00 ms", "1", "70.00 ms", "main.py:1", "1", "foo()"],
-            ["50.00 ms", "1", "50.00 ms", "main.py:2", "1", "bar()"],
+            ["90.00 ms", "9.0%", "—", "—", "child.py:1", "2", "sampled()"],
+            ["70.00 ms", "7.0%", "1", "70.00 ms", "main.py:1", "1", "foo()"],
+            ["50.00 ms", "5.0%", "1", "50.00 ms", "main.py:2", "1", "bar()"],
         ]
         assert result.root_run.functions[0].calls == 1
 
@@ -734,12 +736,16 @@ class TestSourceReport:
         result.root_run.lines[0].hits = None
         document = parse(result)
         rows = source_rows(document)
-        assert [cell.text() for cell in rows[2].find_all("td", css="metric")] == ["120.00 ms"]
-        assert [cell.text() for cell in rows[3].find_all("td", css="metric")] == ["—"]
+        assert [cell.text() for cell in rows[2].find_all("td", css="metric")] == [
+            "120.00 ms",
+            "12.0%",
+        ]
+        assert [cell.text() for cell in rows[3].find_all("td", css="metric")] == ["—", "—"]
         table = document.find_all("table", css="source-table")[0]
         assert [header.text() for header in table.find_all("th")] == [
             "",
             "Time",
+            "Time %",
             "Source",
         ]
         assert result.root_run.lines[0].hits is None
@@ -767,13 +773,14 @@ class TestSourceReport:
         assert [header.text() for header in table.find_all("th")] == [
             "",
             "Time",
+            "Time %",
             "Samples",
             "Source",
         ]
         rows = source_rows(table)
-        assert cell_values(rows[2])[:3] == ["3", "120.00 ms", "3"]
-        assert cell_values(rows[3])[:3] == ["4", "—", "0"]
-        assert all(len(cell_values(row)) == 4 for row in rows)
+        assert cell_values(rows[2])[:4] == ["3", "120.00 ms", "12.0%", "3"]
+        assert cell_values(rows[3])[:4] == ["4", "—", "—", "0"]
+        assert all(len(cell_values(row)) == 5 for row in rows)
 
     def test_trace_columns_show_hits_without_sample_columns(self, result):
         """Verify trace columns show hits without sample columns.
@@ -787,11 +794,12 @@ class TestSourceReport:
         assert [header.text() for header in table.find_all("th")] == [
             "",
             "Time",
+            "Time %",
             "Hits",
             "Avg / hit",
             "Source",
         ]
-        assert all(len(cell_values(row)) == 5 for row in source_rows(table))
+        assert all(len(cell_values(row)) == 6 for row in source_rows(table))
 
     @pytest.mark.parametrize("context", ["none", "spark", "notebook", "both"])
     def test_context_columns_follow_links_in_each_source(self, result, context):
@@ -884,9 +892,9 @@ class TestSourceReport:
         table = page.find_all("table", css="source-table")[0]
         sorters = table.find_all("button", css="table-sort")
         assert [button.attributes["data-sort"] for button in sorters] == (
-            ["time", "hits", "average", "memory", "peak", "line"]
+            ["time", "time-percent", "hits", "average", "memory", "peak", "line"]
             if memory
-            else ["time", "hits", "average", "line"]
+            else ["time", "time-percent", "hits", "average", "line"]
         )
         active = table.find_all("th", **{"aria-sort": "ascending"})
         assert len(active) == 1
@@ -925,8 +933,8 @@ class TestSourceReport:
         result.capabilities = BackendCapabilities(memory=True, hit_counts=True)
         document = parse(result)
         assert "Mem Change" in document.text()
-        assert cell_values(source_rows(document)[2])[4:6] == ["-1.0 KB", "4.2 MB"]
-        assert cell_values(source_rows(document)[3])[4:6] == ["—", "—"]
+        assert cell_values(source_rows(document)[2])[5:7] == ["-1.0 KB", "4.2 MB"]
+        assert cell_values(source_rows(document)[3])[5:7] == ["—", "—"]
 
     @pytest.mark.parametrize(
         ("value", "change", "peak"),
@@ -962,7 +970,7 @@ class TestSourceReport:
             delta_bytes=value, peak_bytes=abs(value) if value is not None else None
         )
         row = source_rows(parse(result))[2]
-        assert cell_values(row)[4:6] == [change, peak]
+        assert cell_values(row)[5:7] == [change, peak]
         assert row.attributes["data-memory"] == ("" if value is None else str(value))
         assert result.root_run.lines[0].ram.delta_bytes == value
 

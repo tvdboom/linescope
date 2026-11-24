@@ -61,7 +61,7 @@ body.dark{color-scheme:dark;--bg:#0e1e28;--panel:#132833;--ink:#dae8ee;--muted:#
 /* Keep growth rows intact and leave remaining space for captured code. */
 .memory-growth th,.memory-growth td{white-space:nowrap}.memory-growth th:nth-child(-n+3){width:1px}.memory-growth td:nth-child(-n+2){font-variant-numeric:tabular-nums}.memory-growth td:last-child{white-space:pre}
 /* Balance location names and source text with automatic table sizing. */
-.hot-lines td:nth-child(2){overflow-wrap:anywhere}
+.hot-lines td:nth-child(3){overflow-wrap:anywhere}
 .hot-lines td,.memory-growth td,#gpu td{vertical-align:top}
 .statement-code{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
 /* Share one AI action mark; configuration is requested only when needed. */

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from base64 import b64encode
 from collections import Counter
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import replace
 from hashlib import sha256
@@ -226,6 +227,53 @@ def _time(value: int | None) -> str:
         return f"{value / 1_000_000:,.2f} ms"
 
     return f"{value / 1_000_000_000:,.2f} s"
+
+
+def _percentage(value: int | None, elapsed_ns: int) -> float | None:
+    """Calculate a duration's share of the profiled elapsed wall time.
+
+    Preserve unknown measurements and unavailable denominators. Keep values
+    above 100 percent when collected work overlaps across threads or runs.
+
+    Parameters
+    ----------
+    value : int | None
+        Attributed duration in nanoseconds, or None when unavailable.
+
+    elapsed_ns : int
+        Elapsed wall time of the root profiling scope in nanoseconds.
+
+    Returns
+    -------
+    float | None
+        Percentage of elapsed time, or None when no valid ratio is available.
+
+    """
+    return 100 * value / elapsed_ns if value is not None and elapsed_ns > 0 else None
+
+
+def _percent(value: float | None) -> str:
+    """Format a runtime percentage without hiding small positive costs.
+
+    Distinguish unavailable percentages from measured zero and preserve small
+    positive shares with a less-than label.
+
+    Parameters
+    ----------
+    value : float | None
+        Percentage of the profiled elapsed wall time, or None if unavailable.
+
+    Returns
+    -------
+    str
+        Percentage with one decimal place, an upper-bound label, or a dash.
+
+    """
+    if value is None:
+        return "—"
+    if 0 < value < 0.1:
+        return "&lt;0.1%"
+    return f"{value:,.1f}%"
 
 
 def _elapsed_time(value: int) -> str:
@@ -464,11 +512,12 @@ def _profile_headers(count_header: str | None = None, *, source: bool = True) ->
     Returns
     -------
     list[str]
-        Shared headings in time, location, count, and source order.
+        Shared headings in time, percentage, location, count, and source order.
 
     """
     return [
         "Time",
+        "Time %",
         "Location",
         *([count_header] if count_header else []),
         *(["Source"] if source else []),
@@ -478,7 +527,7 @@ def _profile_headers(count_header: str | None = None, *, source: bool = True) ->
 def _table(
     headers: list[str],
     rows: list[list[str]],
-    values: list[list[str | int | None]],
+    values: Sequence[Sequence[str | int | float | None]],
     *,
     numeric_columns: tuple[int, ...] = (),
     active_column: int | None = None,
@@ -498,7 +547,7 @@ def _table(
     rows : list[list[str]]
         Prepared HTML cells in their initial display order.
 
-    values : list[list[str | int | None]]
+    values : Sequence[Sequence[str | int | float | None]]
         Raw sort values aligned with each row and column. Use `None` for
         unavailable measurements rather than the displayed dash.
 
@@ -592,6 +641,8 @@ def _sort_header(
         Heading markup with an accessible button and sorting metadata.
 
     """
+    if label == "Time %" and not title:
+        title = "Time as a percentage of total profiled elapsed wall time"
     direction = "descending" if descending else "ascending"
     next_direction = ("ascending" if descending else "descending") if active else direction
     state = f' aria-sort="{direction}"' if active else ""
@@ -618,12 +669,12 @@ def _sort_header(
     )
 
 
-def _sort_values(values: dict[str, str | int | None]) -> str:
+def _sort_values(values: Mapping[str, str | int | float | None]) -> str:
     """Encode raw row values without turning missing measurements into zero.
 
     Parameters
     ----------
-    values : dict[str, str | int | None]
+    values : Mapping[str, str | int | float | None]
         Sort keys and values in original units; `None` becomes an empty value.
 
     Returns
@@ -697,7 +748,7 @@ def _average_time(duration: int | None, count: int | None) -> int | None:
 def _summary_table(
     headers: list[tuple[str, str]],
     rows: list[list[str]],
-    values: list[dict[str, str | int | None]],
+    values: Sequence[Mapping[str, str | int | float | None]],
 ) -> str:
     """Render sortable summary rows with independently selectable time heat.
 
@@ -713,7 +764,7 @@ def _summary_table(
     rows : list[list[str]]
         Prepared HTML cells for each function or source snapshot.
 
-    values : list[dict[str, str | int | None]]
+    values : Sequence[Mapping[str, str | int | float | None]]
         Raw measurements and names aligned with the prepared rows.
 
     Returns
@@ -1954,11 +2005,13 @@ def _source_page(
     capabilities: dict[str, BackendCapabilities],
     default_capabilities: BackendCapabilities,
     total_time: int | None,
+    elapsed_ns: int,
 ) -> str:
     """Render complete captured source with line metrics and navigation.
 
-    Show total measured line time beside the source count. Keep unknown
-    measurements, heat scaling, and optional memory or GPU columns consistent.
+    Show total measured line time beside the source count and each line's
+    percentage of root elapsed time beside its duration. Keep unknown metrics,
+    heat scaling, and optional memory or GPU columns consistent.
 
     Parameters
     ----------
@@ -1984,6 +2037,9 @@ def _source_page(
     total_time : int | None
         Sum of available line times in nanoseconds across this source group,
         matching the Files summary; None when no line time is available.
+
+    elapsed_ns : int
+        Root run's elapsed wall time in nanoseconds, used for all percentages.
 
     Returns
     -------
@@ -2021,6 +2077,7 @@ def _source_page(
         collector = collectors[unit.id]
         anchor = _key("source", unit.id)
         duration = stats.wall_time_ns if stats else None
+        percentage = _percentage(duration, elapsed_ns)
         ram = stats.ram if collector.memory and stats else None
         delta = ram.delta_bytes if ram else None
         hits = stats.hits if stats else (0 if collector.hit_counts else None)
@@ -2079,9 +2136,10 @@ def _source_page(
                 f'<td class="metric">{_bytes(gpu_memory)}</td>'
             )
 
-        values: dict[str, str | int | None] = {
+        values: dict[str, str | int | float | None] = {
             "line": number,
             "time": duration,
+            "time-percent": percentage,
             "hits": hits,
             "average": average,
             "samples": samples,
@@ -2107,7 +2165,8 @@ def _source_page(
             f'<td class="line-number"><a href="#{anchor}-L{number}" aria-label="Line'
             f' {number}" title="Shift-click another line number to select a range">'
             f"{number}</a></td>"
-            f'<td class="metric">{_time(duration)}</td>{sample_cell}'
+            f'<td class="metric">{_time(duration)}</td>'
+            f'<td class="metric">{_percent(percentage)}</td>{sample_cell}'
             f"{hit_cells}{memory_cells}{gpu_cells}{context_cell}<td"
             f' class="source-code"><code>{_code(text, spans[unit.id].get(number, []), stats)}'
             f"</code>{_ai_button(unit, number)}</td></tr>"
@@ -2145,11 +2204,12 @@ def _source_page(
         "Source", "line", active=True, descending=False, title="Sort by line number"
     )
     time_head = _sort_header("Time", "time", title=timing)
+    percent_head = _sort_header("Time %", "time-percent")
     bodies = []
     labels = [_cell_label(unit, index) for index, unit in enumerate(units, 1)] if notebook else []
     label_counts = Counter(labels)
     revisions: dict[str, int] = {}
-    columns = 3 + sample_counts + 2 * hit_counts + 2 * memory + 2 * gpu + context
+    columns = 4 + sample_counts + 2 * hit_counts + 2 * memory + 2 * gpu + context
     for index, unit in enumerate(units):
         heading = ""
         if notebook:
@@ -2173,7 +2233,8 @@ def _source_page(
         f"{_heat_controls(memory=memory)}</div></div>"
         f'<div class="source-scroll" tabindex="0" role="region"'
         f' aria-labelledby="{page}-title"><table'
-        f' class="source-table sortable-table"><thead><tr>{line_head}{time_head}{sample_head}'
+        f' class="source-table sortable-table"><thead><tr>{line_head}{time_head}{percent_head}'
+        f"{sample_head}"
         f"{hit_head}{memory_head}{gpu_head}{context_head}"
         f"{source_head}</tr></thead>"
         f"{''.join(bodies)}</table></div></section>"
@@ -2766,6 +2827,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
 
     """
     runs = _walk(result.root_run)
+    elapsed_ns = result.root_run.elapsed_ns
     data = _combined_lines(runs)
     lines = list(data.values())
     lines_by_source: dict[str, list[LineStats]] = {}
@@ -2879,6 +2941,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
         hot_rows.append(
             [
                 _time(line.wall_time_ns),
+                _percent(_percentage(line.wall_time_ns, elapsed_ns)),
                 link,
                 *([_count(line.samples)] if sampled else []),
                 source,
@@ -2887,6 +2950,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
         hot_values.append(
             [
                 line.wall_time_ns,
+                _percentage(line.wall_time_ns, elapsed_ns),
                 label,
                 *([line.samples] if sampled else []),
                 statement.text.strip() if statement is not None else None,
@@ -2896,6 +2960,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
     function_rows = [
         [
             _time(item.total_time_ns),
+            _percent(_percentage(item.total_time_ns, elapsed_ns)),
             _count(item.calls),
             _time(_average_time(item.total_time_ns, item.calls)),
             (
@@ -2910,12 +2975,13 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
         ]
         for item in functions
     ]
-    function_values: list[dict[str, str | int | None]] = [
+    function_values: list[dict[str, str | int | float | None]] = [
         {
             "name": item.qualified_name,
             "line": item.first_line,
             "lines": item.line_count,
             "time": item.total_time_ns,
+            "time-percent": _percentage(item.total_time_ns, elapsed_ns),
             "count": item.calls,
             "average": _average_time(item.total_time_ns, item.calls),
         }
@@ -2925,7 +2991,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
         _profile_headers(count_header),
         hot_rows,
         hot_values,
-        numeric_columns=(0, 2) if sampled else (0,),
+        numeric_columns=(0, 1, 3) if sampled else (0, 1),
         active_column=0,
         css="hot-lines",
     )
@@ -2960,7 +3026,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
             )
         )
     file_rows = []
-    file_values: list[dict[str, str | int | None]] = []
+    file_values: list[dict[str, str | int | float | None]] = []
     source_times: dict[str, int | None] = {}
     for units in source_groups:
         unit = units[0]
@@ -2983,6 +3049,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
         file_rows.append(
             [
                 _time(duration),
+                _percent(_percentage(duration, elapsed_ns)),
                 f'<a href="{_source_link(unit.id)}">{escape(label)}</a>',
                 *([_count(samples)] if sampled else []),
                 kind,
@@ -2995,6 +3062,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
                 "kind": kind,
                 "lines": length,
                 "time": duration,
+                "time-percent": _percentage(duration, elapsed_ns),
                 "samples": samples,
             }
         )
@@ -3002,7 +3070,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
     file_columns = list(
         zip(
             file_headers,
-            ["time", "name", *(["samples"] if sampled else []), "kind", "lines"],
+            ["time", "time-percent", "name", *(["samples"] if sampled else []), "kind", "lines"],
             strict=True,
         )
     )
@@ -3039,6 +3107,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
     )
     function_columns = [
         ("Time", "time"),
+        ("Time %", "time-percent"),
         ("Calls", "count"),
         ("Avg / call", "average"),
         ("Location", "line"),
@@ -3231,6 +3300,7 @@ def render_html(result: ProfileResult, *, root: str | Path | None = None) -> str
             capabilities,
             result.capabilities,
             source_times[units[0].id],
+            elapsed_ns,
         )
         for units in source_groups
     )
