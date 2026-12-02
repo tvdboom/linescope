@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "linescope"
-version = "0.1.1"
+version = "0.1.2"
 description = "A refreshingly simple source profiler for Python and Spark"
 authors = [{name = "Mavs", email = "m.524687@gmail.com"}]
 license = "MIT"

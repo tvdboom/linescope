@@ -18,7 +18,7 @@ from linescope.enums import (
     SymbolKind,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.1.2"
 
 
 def load_ipython_extension(shell):

@@ -5,13 +5,24 @@ Description: Verify optional dependencies and default profiling in isolation.
 
 """
 
-from importlib.metadata import metadata, requires
+from importlib.metadata import metadata, requires, version
 from pathlib import Path
 import subprocess
 import sys
 
 from packaging.requirements import Requirement
 import pytest
+
+import linescope
+
+
+def test_runtime_version_matches_distribution():
+    """Report the same version from Python and installed package metadata.
+
+    Check the public version in editable and wheel installations.
+
+    """
+    assert linescope.__version__ == version("linescope")
 
 
 @pytest.mark.parametrize("extra", ["", "notebook", "scalene"])
