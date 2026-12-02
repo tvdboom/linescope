@@ -3108,7 +3108,7 @@ relative indentation. The entire location label, such as
 <code>script_example.py:83-86</code>, links to line 83, even when the measurement came
 from a continuation line. Each measurement describes the line where it was
 collected.</p>
-<p><img alt="Report overview" src="../../img/report.jpg" /></p>
+<p><img alt="Overview with line times and runtime percentages" src="../../img/report.jpg" /></p>
 <h2 id="views">Views</h2>
 <table>
 <thead>
@@ -3174,6 +3174,10 @@ entries belong to their parent run.</p>
 <td>Attributed line time; estimated with sampling</td>
 </tr>
 <tr>
+<td>Time %</td>
+<td>Time divided by the total profiled elapsed wall time</td>
+</tr>
+<tr>
 <td>Samples</td>
 <td>Observations, not execution counts</td>
 </tr>
@@ -3212,6 +3216,14 @@ entries belong to their parent run.</p>
 </tbody>
 </table>
 <p>A dash means unavailable. Zero samples do not prove a line never ran.</p>
+<p><strong>Time %</strong> appears immediately after <strong>Time</strong> in the overview, source views,
+and file and function summaries. For example, 12 seconds in a 60-second run
+shows <strong>20.0%</strong>. Every percentage uses the full run's <strong>Elapsed wall time</strong>,
+including rows from child profiles. Compact notebook cell results use that
+cell's elapsed wall time. Unmeasured time or a missing positive run duration
+produces a dash; a measured zero shows <strong>0.0%</strong>. Small positive shares below
+0.1% show <strong>&lt;0.1%</strong>. Percentages need not sum to 100%: some elapsed time may
+be unattributed, and overlapping work can produce totals above 100%.</p>
 <p>In <strong>Functions</strong>, <strong>Time</strong> totals a function's own lines across all calls,
 excluding other project functions it calls. <strong>Avg / call</strong> divides Time by
 <strong>Calls</strong>. If profiling starts inside a function, its time is kept but Calls
@@ -3225,7 +3237,7 @@ for distributed workloads and <a href="../backends/#memory">memory</a> for RAM l
 executed versions; line numbering restarts in each cell. Library costs are
 attributed to the calling project line.</p>
 <h2 id="source-navigation">Source navigation</h2>
-<p><img alt="Source view" src="../../img/source.jpg" /></p>
+<p><img alt="Source heatmap with Time % and memory measurements" src="../../img/source.jpg" /></p>
 <p>Select an underlined name to open its definition. Ambiguous definitions and
 third-party calls stay unlinked. Browser back and forward retrace navigation.</p>
 <h2 id="saving-and-sharing">Saving and sharing</h2>
